@@ -104,6 +104,7 @@ export function InlineFilterBar() {
 
     return (
         // z-10: the whole bar stacks above the Welcome Back card and event cards below it
+
         <View className="z-10 gap-5 rounded-3xl border border-border bg-surface p-6">
             {/* Row 1: the five filters (above row 2, so its lists cover row 2) */}
             <View className="z-20 flex-row flex-wrap gap-4">

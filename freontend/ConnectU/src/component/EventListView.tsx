@@ -8,7 +8,7 @@ import {
     TouchableOpacity,
     View
 } from "react-native";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {Feather} from "@expo/vector-icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
@@ -21,6 +21,7 @@ import {useTheme} from "@/hooks/use-theme";
 import {FilterPanel} from "@/component/FilterPanel";
 import {IS_WEB} from "react-native-reanimated/src/common";
 import {InlineFilterBar} from "@/component/InlineFilterBar";
+import {useLocalSearchParams, useRouter} from "expo-router";
 // import {InlineFilterBar} from "@/component/InlineFilterBar";
 
 
@@ -122,7 +123,10 @@ const Search = ({onOpenFilters}: SearchProps) => {
             {/* CENTER */}
             <TextInput
                 className="flex-1 text-xl p-0"
-                style={{color: colors.baseFont}}
+                style={{
+                    color: colors.baseFont,
+                    outlineStyle: "none",          // web: remove the browser's focus outline
+                } as any}
                 placeholder="Search..."
                 placeholderTextColor={colors.baseFont}
                 selectionColor={colors.baseFont}
@@ -233,6 +237,8 @@ interface SearchResultsProps {
 const SearchResults = ({results, isSearching, error, query, onSelectEvent}: SearchResultsProps) => {
     const {colors} = useTheme();
 
+
+
     if (isSearching) {
         return (
             <View className="w-full h-[87%] items-center pt-10">
@@ -268,16 +274,9 @@ const SearchResults = ({results, isSearching, error, query, onSelectEvent}: Sear
                 showsHorizontalScrollIndicator={false}
                 showsVerticalScrollIndicator={false}
             >
-                {/*<DiscoverSectionHeader*/}
-                {/*    text={`${results.length} ${results.length === 1 ? "result" : "results"}${query ? ` for "${query}"` : ""}`}*/}
-                {/*    textSize="xxl"*/}
-                {/*/>*/}
+
                 <EventGrid events={results} onSelectEvent={onSelectEvent}/>
-                {/*{results.map(event => (*/}
-                {/*    <TouchableOpacity key={event.eventId} onPress={() => onSelectEvent(event.eventId)}>*/}
-                {/*        <EventCard event={event}/>*/}
-                {/*    </TouchableOpacity>*/}
-                {/*))}*/}
+
             </ScrollView>
         </View>
     );
@@ -298,6 +297,20 @@ export const EventListView = ({eventState, isLoadDetailScreen}: EventListViewPro
 
     const {searchResults, isSearching, searchError, lastSearch} = useEventContext();
     const state = eventState;
+
+    // ADDED: keep the URL in sync with the search ---------------------------
+    const router = useRouter();
+    const {q} = useLocalSearchParams<{q?: string}>();
+
+    // Search ran (or was cleared) → write it to the URL
+    useEffect(() => {
+        if (state.searchResultIds !== null && lastSearch?.q) {
+            router.setParams({q: lastSearch.q});        // → /discover?q=hackathon
+        } else if (state.searchResultIds === null && q) {
+            router.setParams({q: undefined});           // cleared → /discover
+        }
+    }, [lastSearch?.q, state.searchResultIds]);
+    // ------------------------------------------------------------------------
 
     // Feed: the backend already filtered to upcoming and ordered state.events.
     // Recommended row follows the backend's ranking (best first).
