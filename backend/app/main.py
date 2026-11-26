@@ -12,6 +12,7 @@ from app.routers.engagement import router as engagement_router
 from app.routers.events import router as events_router
 from app.routers.profiles import router as profiles_router
 from app.routers.students import router as students_router
+from app.scheduler import scheduler
 
 cors_origins = [
     origin.strip()

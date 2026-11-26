@@ -64,6 +64,8 @@ class Event(SQLModel, table=True):
     location: Optional[str] = None
     capacity: Optional[int] = None
     status: str = "active"
+    photo_url: Optional[str] = None
+    source: str=" "
     # PENDING TEAM APPROVAL: needs `updated_at` column + trigger in Supabase.
     # Enables cursor-based delta sync in student_feed.py.
     # updated_at: datetime = Field(

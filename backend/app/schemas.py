@@ -17,6 +17,7 @@ class EventResponseFront(BaseModel):
     is_saved: bool
     is_rsvpd: bool
     is_recommended: Optional[bool] = None
+    photo_url: Optional[str] = None
 
 class StudentFeedSyncResponse(BaseModel):
     events: list[EventResponseFront]   # full sync: everything; delta: only changed
