@@ -1,22 +1,16 @@
 import requests
 import datetime
-import os
-from sqlalchemy.sql.coercions import expect
+import logging
+import time
 from tzlocal import get_localzone
 from apscheduler.schedulers.background import BackgroundScheduler
-from dotenv import load_dotenv
 
 from app.models import Event
 from app.services.schedulerService import event_exists, insert_event, get_event_category_id
-import logging
-import time
+from app.api_event import EVENTS_URL, EVERY_SEVEN_DAYS, EVERY_THIRTY_DAYS
 
 
-
-load_dotenv()
 localTimeZone = get_localzone()
-
-url= "https://events.towson.edu/api/2/events"
 
 logger = logging.getLogger(__name__)
 
@@ -33,12 +27,12 @@ def locationString(*part: str | None, sept: str = ", ") -> str | None:
     return returnString or None
 
 
-def background_task_daily():
+def background_task_daily(days: int = EVERY_SEVEN_DAYS):
     page_num = 1
     while page_num is not None:
         response = requests.get(
-            url,
-            params={"days": 7, "page": page_num},
+            EVENTS_URL,
+            params={"days": days, "page": page_num},
             timeout=30,
         )
 
@@ -50,7 +44,7 @@ def background_task_daily():
 
         page = data["page"]
         print(
-            f"Page {page['current']} of {page['total']}  -> {len(data['events'])} events  (next_page = {page['next_page']})")
+            f"[{days} days] Page {page['current']} of {page['total']}  -> {len(data['events'])} events  (next_page = {page['next_page']})")
 
         for item in data["events"]:
             event = item["event"]  # object
@@ -106,12 +100,9 @@ def background_task_daily():
         time.sleep(1)
 
 
-
 def background_task_every_thirty_day():
     print("Background task Running Every 30 Day...")
-
-
-
+    background_task_daily(EVERY_THIRTY_DAYS)
 
 
 scheduler = BackgroundScheduler(
@@ -130,6 +121,15 @@ scheduler.add_job(
 
 )
 
+scheduler.add_job(
+    background_task_every_thirty_day,
+    trigger="interval",
+    days=EVERY_THIRTY_DAYS,
+    id="event_background_task_thirty_days",
+    replace_existing=True,
+    max_instances=1,
+    #next_run_time=datetime.datetime.now(localTimeZone),
+)
 
 
 scheduler.start()
