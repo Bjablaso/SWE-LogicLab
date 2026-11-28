@@ -112,7 +112,8 @@ scheduler = BackgroundScheduler(
 scheduler.add_job(
     background_task_daily,
     trigger="cron",
-    hour="0,12",
+    hour="*",
+   # hour="0,12",
     minute=0,
     id="event_background_task",
     replace_existing=True,

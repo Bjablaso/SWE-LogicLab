@@ -9,6 +9,18 @@ logger = logging.getLogger(__name__)
 
 FALLBACK_CATEGORY = "Student Life"
 
+# Towson event type name -> our category name
+TOWSON_TO_CATEGORY = {
+    "Athletics": "Sports",
+    "Recreation": "Sports",
+    "Arts & Culture": "Arts",
+    "Academics": "Academic",
+    "Research": "Academic",
+    "Wellbeing": "Wellness",
+    "Career/Professional Development": "Career",
+    "Student Life": "Student Life",
+}
+
 def event_exists(event_id: int) -> bool:
     logger.info("Checking Supabase for event_id=%s", event_id)
 
@@ -47,13 +59,13 @@ def ensure_category_exists(
 
 
 def get_event_category_id(event_types: list[dict]) -> int:
-    if not event_types:
-        return ensure_category_exists(FALLBACK_CATEGORY, create=True)
-
+    # Use the first Towson event type that maps to one of our categories
     for event_type in event_types:
-        category_id = ensure_category_exists(event_type["name"])
-        if category_id is not None:
-            return category_id
+        mapped = TOWSON_TO_CATEGORY.get(event_type["name"])
+        if mapped:
+            category_id = ensure_category_exists(mapped)
+            if category_id is not None:
+                return category_id
 
-    return ensure_category_exists(event_types[0]["name"], create=True)
-
+    # No event types, or none of them map -> fallback
+    return ensure_category_exists(FALLBACK_CATEGORY, create=True)
