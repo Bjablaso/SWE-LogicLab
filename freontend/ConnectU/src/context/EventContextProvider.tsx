@@ -41,6 +41,8 @@ export const EventContextProvider = ({children}: EventContextProps) => {
         inFlightRef.current = true;
         try {
             const feed = await getStudentFeed(STUDENT_ID, syncTokenRef.current);
+          //  const feed = await getStudentFeed(STUDENT_ID, syncTokenRef.current);
+            console.log("raw photo_url:", feed.events[0]?.photo_url);   // add this
             dispatch({type: "SYNC_FEED", payload: toFeedPayload(feed)});
             syncTokenRef.current = feed.sync_token;     // only after a successful merge
             lastSyncRef.current = Date.now();
