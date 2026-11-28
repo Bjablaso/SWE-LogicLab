@@ -33,6 +33,7 @@ export interface EventResponseFront {
     is_saved: boolean;
     is_rsvpd: boolean;
     is_recommended: boolean | null;  // null when not ranked (search / get_events)
+    photo_url: string | null
 }
 
 export interface StudentFeedSyncResponse {
@@ -185,3 +186,4 @@ export async function searchStudentEvents(
     const events = await getEvents(filters.q, undefined, studentId);   // GET /api/events?search=...&student_id=...
     return { events, searched_at: new Date().toISOString() };          // wrap to the shape the context expects
 }
+

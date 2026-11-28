@@ -10,12 +10,12 @@ export interface Event {
     endTime: string,
     format: string,
     location: string,
-    imageUrl: string,
     capacity: number,
     spotsLeft: number,
     isSaved: boolean,
     isRsvpd: boolean,
-    isRecommended: boolean
+    isRecommended: boolean,
+    photo_url?: string
 }
 
 export interface EventStore {
