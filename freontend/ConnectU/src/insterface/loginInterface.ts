@@ -1,4 +1,5 @@
 import type {Session} from "@supabase/supabase-js";
+import {OnboardingAction, UserPicked} from "@/insterface/onboardingInterface";
 
 // Everything the sign-up form collects (both steps)
 export interface SignUpDetails {
@@ -20,4 +21,7 @@ export interface LoginInterfaceProps {
     login: (email: string, password: string) => Promise<void>;
     logout: () => Promise<void>;
     signUp: (details: SignUpDetails) => Promise<void>;
+    dispatch: React.Dispatch<OnboardingAction>
+    onboardingState: UserPicked
 }
+
