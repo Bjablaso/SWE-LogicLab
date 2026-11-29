@@ -10,7 +10,8 @@ import {
 import {Feather} from "@expo/vector-icons";
 import {useTheme} from "@/hooks/use-theme";
 import {rem} from "@constants/rem";
-
+import {useLogInContext} from "@/context/useLogInContext";
+import {CategoryName} from "@/insterface/onboardingInterface";
 
 // ---------------------------------------------------------------- data (same as the mockup)
 
@@ -22,7 +23,7 @@ interface Option {
 }
 
 interface Category {
-    name: string;
+    name: CategoryName;
     icon: FeatherName;
     interests: Option[];
 }
@@ -314,7 +315,8 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
 
     const [step, setStep] = useState(1);                       // 1..11
     const [departments, setDepartments] = useState<string[]>([]);
-    const [picked, setPicked] = useState<Record<string, string[]>>({});
+    //const [picked, setPicked] = useState<Record<string, string[]>>({});
+    const {onboardingState, dispatch} = useLogInContext();
     const [format, setFormat] = useState<Format>("Both");
     const [freeTimes, setFreeTimes] = useState<string[]>([]);
     const [error, setError] = useState<string | null>(null);
@@ -322,7 +324,10 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
 
     const kind = STEPS[step - 1];
     const category = kind === "cat" ? CATEGORIES[step - 2] : null;
-    const categoryPicks = category ? picked[category.name] ?? [] : [];
+    //const categoryPicks = category ? picked[category.name] ?? [] : [];
+    const categoryPicks = category
+        ? onboardingState.interest.find(i => i.category === category.name)?.interests ?? []
+        : [];
 
     // ---- card pops in on every step change
     const appear = useRef(new Animated.Value(0)).current;
@@ -347,9 +352,13 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
         }).start();
     }, [step, progress]);
 
+    // const allInterests = useMemo(
+    //     () => CATEGORIES.flatMap(c => picked[c.name] ?? []),
+    //     [picked],
+    // );
     const allInterests = useMemo(
-        () => CATEGORIES.flatMap(c => picked[c.name] ?? []),
-        [picked],
+        () => onboardingState.interest.flatMap(i => i.interests),
+        [onboardingState],
     );
 
     function goNext() {
@@ -372,9 +381,16 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
     }
 
     function toggleInterest(label: string) {
-        if (!category) return;
-        setError(null);
-        setPicked(p => ({...p, [category.name]: toggle(p[category.name] ?? [], label)}));
+        // @ts-ignore
+        const payload = {category: category.name, interest: label};
+        dispatch(
+            categoryPicks.includes(label)
+                ? {type: "REMOVE_INTEREST", payload}
+                : {type: "ADD_INTEREST", payload},
+        );
+        // if (!category) return;
+        // setError(null);
+        // setPicked(p => ({...p, [category.name]: toggle(p[category.name] ?? [], label)}));
     }
 
     async function finish() {
@@ -382,10 +398,12 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
         setError(null);
         setFinishing(true);
         try {
+            dispatch({type: "STORE_ONBOARDING"});
+
             await onFinish({
                 departments,
                 interests: allInterests,
-                interestsByCategory: picked,
+                interestsByCategory: Object.fromEntries(onboardingState.interest.map(i => [i.category, i.interests])),
                 format,
                 freeTimes,
             });
