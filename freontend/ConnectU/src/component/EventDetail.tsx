@@ -8,7 +8,7 @@ import {
     Animated,
     Platform,
     NativeSyntheticEvent,
-    NativeScrollEvent,
+    NativeScrollEvent, Image,
 } from "react-native";
 import {FontAwesome, Feather} from "@expo/vector-icons";
 
@@ -154,6 +154,16 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
                 </View>
 
                 <Text className="mt-1 text-3xl font-extrabold text-baseFont">{event.title}</Text>
+                {event.photo_url ? (
+                    <Image
+                        className="my-5"
+                        source={{uri: event.photo_url}}
+                        style={{width: "100%", height: "100%"}}
+                        resizeMode="cover"
+                    />
+                ) : null}
+
+
 
                 {/* STATS */}
                 <View className="mt-4 flex-row gap-3">
