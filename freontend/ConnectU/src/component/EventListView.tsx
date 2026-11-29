@@ -8,7 +8,7 @@ import {
     TouchableOpacity,
     View
 } from "react-native";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {Feather} from "@expo/vector-icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
@@ -36,22 +36,35 @@ interface SearchProps {
     onOpenFilters: () => void;
 }
 
+
+
 const EventGrid = ({events, onSelectEvent}: EventGridProps) => {
     const [width, setWidth] = useState(0);
+    const [maxHeight, setMaxHeight] = useState(0);
     const isWeb = Platform.OS === "web";
+    const MAX_COLUMNS = 4;
 
-    // How many MIN_CARD_WIDTH cards fit in the space we have (web only)
     const fits = isWeb && width > 0
         ? Math.max(1, Math.floor((width + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP)))
         : 1;
 
-    // Never more columns than events, so a few cards stretch to fill the row evenly
-    const columns = Math.max(1, Math.min(fits, events.length));
+    const columns = Math.max(1, Math.min(fits, events.length, MAX_COLUMNS));
 
-    // Split the space evenly; floor avoids rounding pushing the last card to a new row
     const cardWidth = columns === 1
         ? "100%"
         : Math.floor((width - GRID_GAP * (columns - 1)) / columns);
+
+    // Card heights change when the width or the events change, so measure again from scratch
+    useEffect(() => {
+        setMaxHeight(0);
+    }, [width, columns, events.length]);
+
+    // Keep the tallest height seen so far
+    function onCardLayout(height: number) {
+        setMaxHeight(prev => (height > prev ? height : prev));
+    }
+
+
 
     return (
         <View
@@ -62,10 +75,10 @@ const EventGrid = ({events, onSelectEvent}: EventGridProps) => {
             {events.map(event => (
                 <Pressable
                     key={event.eventId}
-                    style={{width: cardWidth}}
+                    style={{width: cardWidth, minHeight: maxHeight || undefined}}
+                    onLayout={e => onCardLayout(e.nativeEvent.layout.height)}
                     onPress={() => onSelectEvent(event.eventId)}
                 >
-                    {/* `hovered` exists on web only; on mobile it's always undefined */}
                     {(state: any) => (
                         <EventCard
                             event={event}
@@ -192,6 +205,7 @@ const UserFeed = ({recommendedEvents, upcomingEvents, onSelectEvent}: UserFeedPr
         setRefreshing(false);
     }
 
+
     return (
         <View className="w-full h-[87%]">
             <ScrollView
@@ -208,8 +222,15 @@ const UserFeed = ({recommendedEvents, upcomingEvents, onSelectEvent}: UserFeedPr
                 <TitleCard/>
 
 
-                <DiscoverSectionHeader text="Recommended for you" textSize="xxl"/>
-                <EventGrid events={recommendedEvents} onSelectEvent={onSelectEvent}/>
+                {recommendedEvents.length > 0 && (
+                    <>
+                        <DiscoverSectionHeader text="Recommended for you" textSize="xxl"/>
+                        <EventGrid events={recommendedEvents} onSelectEvent={onSelectEvent}/>
+                    </>
+                )}
+
+                {/*<DiscoverSectionHeader text="Recommended for you" textSize="xxl"/>*/}
+                {/*<EventGrid events={recommendedEvents} onSelectEvent={onSelectEvent}/>*/}
 
                 <DiscoverSectionHeader text="Upcoming events" textSize="xxl"/>
                 <EventGrid events={upcomingEvents} onSelectEvent={onSelectEvent}/>

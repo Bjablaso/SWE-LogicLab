@@ -165,6 +165,7 @@ def _to_feed_event(
         "spots_left": spots_left,
         "is_saved": event.event_id in saved and not is_rsvpd,   # RSVP wins
         "is_rsvpd": is_rsvpd,
+        "photo_url": event.photo_url.strip() or None,
         # FIX: search passes no `recommended`; `x in None` would crash
         "is_recommended": None if recommended is None else event.event_id in recommended,
     }
