@@ -30,6 +30,7 @@ from app.services.student_feed import (
     _upcoming_clause,
     wrap_single_event,
 )
+from app.services.scoring import apply_event_action
 
 router = APIRouter(prefix="/api/students", tags=["Student Engagement"])
 
@@ -90,6 +91,7 @@ def save_event(
 
     if session.get(SavedEvent, (student_id, event_id)) is None:
         session.add(SavedEvent(student_id=student_id, event_id=event_id))
+        apply_event_action(session, student_id, event_id, "save")
         session.commit()
 
     return wrap_single_event(session, event, student_id)
@@ -111,6 +113,7 @@ def unsave_event(
     saved_event = session.get(SavedEvent, (student_id, event_id))
     if saved_event is not None:
         session.delete(saved_event)
+        apply_event_action(session, student_id, event_id, "unsave")
         session.commit()
 
     return wrap_single_event(session, event, student_id)
@@ -181,6 +184,7 @@ def create_rsvp(
     if saved_event is not None:
         session.delete(saved_event)
 
+    apply_event_action(session, student_id, event_id, "rsvp")
     session.commit()
     return wrap_single_event(session, event, student_id)
 
@@ -202,6 +206,7 @@ def cancel_rsvp(
     if active is not None:
         active.status = "cancelled"
         session.add(active)
+        apply_event_action(session, student_id, event_id, "cancel")
         session.commit()
 
     return wrap_single_event(session, event, student_id)

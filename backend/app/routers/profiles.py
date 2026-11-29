@@ -3,6 +3,7 @@ from sqlmodel import Session, select
 
 from app.database import get_session
 from app.models import Interest, Student, StudentInterest, User
+from app.services.scoring import STARTING_SCORE, clear_picks
 from app.schemas.account import (
     InterestResponse,
     StudentProfileResponse,
@@ -150,8 +151,10 @@ def update_student_profile(
             StudentInterest(
                 student_id=student_id,
                 interest_id=interest_id,
+                score=STARTING_SCORE,
             )
         )
 
+    clear_picks(session, student_id)
     session.commit()
     return get_profile(session, student_id)

@@ -31,6 +31,7 @@ from app.models import (
     Student,
     StudentInterest,
 )
+from app.services.scoring import combine_scores
 
 RECOMMENDED_LIMIT = 5
 CURSOR_SYNC_ENABLED = False           # flip to True once `updated_at` exists in Supabase
@@ -84,7 +85,7 @@ def _active_rsvp_counts(session: Session, event_ids: list[int]) -> dict[int, int
 # ---------------------------------------------------------------- ranking
 
 def _relevance_scores(session: Session, student_id: int, event_ids: list[int]) -> dict[int, float]:
-    """Average of the student's scores for each event's matching interests."""
+    """Combined score of the student's scores for each event's matching interests."""
     if not event_ids:
         return {}
 
@@ -104,7 +105,7 @@ def _relevance_scores(session: Session, student_id: int, event_ids: list[int]) -
         if tag.interest_id in student_scores:
             matched[tag.event_id].append(student_scores[tag.interest_id])
 
-    return {event_id: sum(s) / len(s) for event_id, s in matched.items()}
+    return {event_id: combine_scores(s) for event_id, s in matched.items()}
 
 
 def _recommended_ids(events: list[Event], scores: dict[int, float]) -> list[int]:

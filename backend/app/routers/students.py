@@ -11,6 +11,7 @@ from app.schemas import StudentFeedSyncResponse, EventSearchResponse
 from typing import Optional
 from app.services.student_feed import sync_student_feed, wrap_single_event
 from app.services.event_search import search_events
+from app.services.scoring import apply_event_action
 
 router = APIRouter(prefix="/api/students", tags=["Students"])
 
@@ -55,6 +56,8 @@ def record_event_view(
     event_view = session.get(EventView, (student_id, event_id))
     if event_view is None:
         event_view = EventView(student_id=student_id, event_id=event_id)
+        # Only the first view counts, so reopening an event can't inflate scores
+        apply_event_action(session, student_id, event_id, "view")
     else:
         event_view.view_count += 1
         event_view.last_viewed_at = datetime.now(timezone.utc)
