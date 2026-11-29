@@ -44,6 +44,11 @@ CREATE TABLE IF NOT EXISTS events (
     status VARCHAR NOT NULL DEFAULT 'active'
 );
 
+-- Columns added after the first release; ALTER keeps existing databases in step.
+ALTER TABLE events
+    ADD COLUMN IF NOT EXISTS photo_url TEXT,
+    ADD COLUMN IF NOT EXISTS source VARCHAR DEFAULT 'LogicLab';
+
 CREATE TABLE IF NOT EXISTS event_interests (
     event_id INTEGER NOT NULL REFERENCES events (event_id),
     interest_id INTEGER NOT NULL REFERENCES interests (interest_id),
