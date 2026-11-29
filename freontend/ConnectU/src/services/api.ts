@@ -2,23 +2,40 @@ import {Event, EventSearchFilters} from "@/insterface/eventInterface";
 
 
 
-// export interface Event {
-//     eventId: number,
-//     title: string,
-//     description: string,
-//     category: string,
-//     eventDate: string,
-//     startTime: string,
-//     endTime: string,
-//     format: string,
-//     location: string,
-//     imageUrl: string,
-//     capacity: number,
-//     spotsLeft: number,
-//     isSaved: boolean, // front end only
-//     isRsvpd: boolean, // front end only
-//     isRecommended: boolean //
-// }
+
+interface InterestSetUp{
+    interest_id: number,
+    name: string,
+}
+
+// class InterestResponse(BaseModel):
+// interest_id: int
+// name: str
+ interface ProfileCreationResponse{
+    student_id: number,
+    user_id: number, //need to be string
+    email: string,
+    display_name: string,
+    university: string,
+     interests: InterestSetUp[],
+}
+
+export interface LoginRequest{
+
+}
+
+
+// class LoginRequest(BaseModel):
+// email: EmailStr
+// password: str
+
+// class StudentProfileResponse(BaseModel):
+// student_id: int
+// user_id: int
+// email: str
+// display_name: str
+// university: str = "Towson University"
+// interests: list[InterestResponse]
 
 export interface EventResponseFront {
     event_id: number;
