@@ -49,7 +49,7 @@ def test_tagging_adds_category_interests_and_names_found_in_text(session):
         select(EventInterest.interest_id).where(EventInterest.event_id == event.event_id)
     ).all())
 
-    expected_names = ["Music", "Theatre", "Dance", "Film", "Volunteering", "Club"]
+    expected_names = ["Music", "Theatre", "Dance", "Film", "Art", "Volunteering", "Club"]
     assert tags == {interest_id(session, name) for name in expected_names}
     assert added == len(expected_names)
     assert tag_events(session, [event]) == 0
