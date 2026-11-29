@@ -1,5 +1,7 @@
 import { Redirect } from "expo-router";
+import {useLogInContext} from "@/context/useLogInContext";
 
 export default function Index() {
-  return <Redirect href="/Discover" />;
+  const{isAuthenticated} = useLogInContext()
+  return <Redirect href={isAuthenticated ? "/discover" : "/login"}/>;
 }
