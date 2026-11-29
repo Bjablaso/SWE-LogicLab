@@ -18,13 +18,14 @@ from app.models import Student, User
 load_dotenv()
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
-if not SUPABASE_URL:
-    raise RuntimeError("SUPABASE_URL is not configured")
-
 ISSUER = f"{SUPABASE_URL}/auth/v1"
 
+# Without SUPABASE_URL the rest of the API still runs; only logged-in routes answer 503
+if not SUPABASE_URL:
+    print("WARNING: SUPABASE_URL is not configured; login routes will return 503")
+
 # Supabase's public keys (your project signs tokens with ES256)
-_jwks_client = jwt.PyJWKClient(f"{ISSUER}/.well-known/jwks.json")
+_jwks_client = jwt.PyJWKClient(f"{ISSUER}/.well-known/jwks.json") if SUPABASE_URL else None
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -37,6 +38,11 @@ def _unauthorized(detail: str) -> HTTPException:
 
 def verify_token(token: str) -> dict:
     """Check the token's signature, expiry, audience and issuer. Returns its claims."""
+    if _jwks_client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Login is not set up on this server (SUPABASE_URL is missing)",
+        )
     try:
         signing_key = _jwks_client.get_signing_key_from_jwt(token)
         return jwt.decode(
