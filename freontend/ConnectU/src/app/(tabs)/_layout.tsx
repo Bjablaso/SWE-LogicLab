@@ -2,7 +2,7 @@
 
 import {useEffect, useRef, useState} from "react";
 import {Animated, Easing, Platform, Pressable, View} from "react-native";
-import {Tabs} from "expo-router";
+import {Redirect, Tabs} from "expo-router";
 import {Feather} from "@expo/vector-icons";
 
 import {Navbar} from "@/component/Navbar";
@@ -102,11 +102,16 @@ function WebDrawerOverlay({
 
 export default function TabsLayout() {
     const {colors, isDark, setScheme} = useTheme();
-    const {logout} = useLogInContext();
+    const {logout, isAuthenticated, isLoading} = useLogInContext();
     const isWeb = Platform.OS === "web";
 
     const [navOpen, setNavOpen] = useState(false);       // web: drawer over the content
     const [navPinned, setNavPinned] = useState(false);   // web: drawer docked beside the content
+
+    if (isLoading) return null;
+    if (!isAuthenticated) return <Redirect href="/login"/>;
+
+
 
     const tabs = (
         <Tabs

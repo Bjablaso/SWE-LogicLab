@@ -134,7 +134,7 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
                 onScroll={onScroll}
                 scrollEventThrottle={16}
                 contentContainerStyle={{paddingBottom: BAR_HEIGHT + 24}}
-                contentContainerClassName="px-5 pt-4"
+                contentContainerClassName="px-5 pt-5 pb-20"
             >
                 {/* HEADER: category + heart */}
                 <View className="flex-row items-center justify-between">

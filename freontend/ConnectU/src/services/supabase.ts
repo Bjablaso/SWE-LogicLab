@@ -1,19 +1,17 @@
+import {AppState, Platform} from "react-native";
 import "react-native-url-polyfill/auto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {createClient} from "@supabase/supabase-js";
-import {AppState, Platform} from "react-native";
-
-const isServer = typeof window === "undefined";   // web pre-render: no window, no storage
 
 export const supabase = createClient(
     process.env.EXPO_PUBLIC_SUPABASE_URL!,
     process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
         auth: {
-            storage: isServer ? undefined : AsyncStorage,
-            autoRefreshToken: !isServer,
-            persistSession: !isServer,
-            detectSessionInUrl: Platform.OS === "web",   // web: picks up the session from email links / OAuth redirects
+            ...(Platform.OS !== "web" ? {storage: AsyncStorage} : {}),
+            autoRefreshToken: true,
+            persistSession: true,
+            detectSessionInUrl: false,
         },
     },
 );
@@ -24,6 +22,7 @@ if (Platform.OS !== "web") {
         else supabase.auth.stopAutoRefresh();
     });
 }
+
 
 // import { createServerClient } from "@supabase/ssr";
 // import { cookies } from "next/headers";

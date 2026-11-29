@@ -1,9 +1,8 @@
 import {Event, EventSearchFilters} from "@/insterface/eventInterface";
+import {supabase} from "@/services/supabase";
 
 
-
-
-interface InterestSetUp{
+interface InterestSetUp {
     interest_id: number,
     name: string,
 }
@@ -11,19 +10,18 @@ interface InterestSetUp{
 // class InterestResponse(BaseModel):
 // interest_id: int
 // name: str
- interface ProfileCreationResponse{
+interface ProfileCreationResponse {
     student_id: number,
     user_id: number, //need to be string
     email: string,
     display_name: string,
     university: string,
-     interests: InterestSetUp[],
+    // interests: InterestSetUp[],
 }
 
-export interface LoginRequest{
+export interface LoginRequest {
 
 }
-
 
 // class LoginRequest(BaseModel):
 // email: EmailStr
@@ -36,6 +34,18 @@ export interface LoginRequest{
 // display_name: str
 // university: str = "Towson University"
 // interests: list[InterestResponse]
+
+
+// ---------------------------------------------------------------- response types
+
+// GET /api/auth/me: the logged-in user, as our backend knows them
+export interface MeResponse {
+    user_id: number;
+    student_id: number;
+    email: string;
+    display_name: string;
+    role: string;
+}
 
 export interface EventResponseFront {
     event_id: number;
@@ -50,7 +60,7 @@ export interface EventResponseFront {
     is_saved: boolean;
     is_rsvpd: boolean;
     is_recommended: boolean | null;  // null when not ranked (search / get_events)
-    photo_url: string | null
+    photo_url: string | null;
 }
 
 export interface StudentFeedSyncResponse {
@@ -69,14 +79,28 @@ export interface EventSearchResponse {
     searched_at: string;          // freshness only, NOT a sync cursor
 }
 
+
+// ---------------------------------------------------------------- request helper
+
 const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
 
 if (!API_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
 }
 
+// Every function below goes through this: it adds the logged-in user's token
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_URL}${path}`, init);
+    // The logged-in user's Supabase access token (Supabase refreshes it automatically)
+    const {data} = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+
+    const response = await fetch(`${API_URL}${path}`, {
+        ...init,
+        headers: {
+            ...(init?.headers ?? {}),
+            ...(token ? {Authorization: `Bearer ${token}`} : {}),
+        },
+    });
 
     if (!response.ok) {
         const body = await response.text();
@@ -100,6 +124,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
     return (await response.json()) as T;
 }
+
+
+// ---------------------------------------------------------------- auth (bridge)
+
+// GET /api/auth/me
+// Called once after login: tells the app which student this token belongs to.
+// The backend also creates the users/students rows on the very first call.
+export async function getMe(): Promise<MeResponse> {
+    return request<MeResponse>("/api/auth/me");
+}
+
+
+// ---------------------------------------------------------------- events
 
 export async function getEvents(
     search?: string,
@@ -135,12 +172,15 @@ export async function getEvent(
 
     return request<EventResponseFront>(`/api/events/${eventId}?${params.toString()}`);
 }
+
+
+// ---------------------------------------------------------------- student
+
 // get student feed
 export async function getStudentFeed(
     studentId: number,
     since?: string,
 ): Promise<StudentFeedSyncResponse> {
-    console.log("API_URL =", API_URL);
     const query = since ? `?since=${encodeURIComponent(since)}` : "";
     return request<StudentFeedSyncResponse>(`/api/students/${studentId}/feed${query}`);
 }
@@ -180,6 +220,7 @@ export async function cancelRSVP(studentId: number, eventId: number): Promise<Ev
 export async function getRSVPs(studentId: number): Promise<EventResponseFront[]> {
     return request<EventResponseFront[]>(`/api/students/${studentId}/rsvps`);
 }
+
 // export async function searchStudentEvents(
 //     studentId: number,
 //     filters: EventSearchFilters,
@@ -201,6 +242,5 @@ export async function searchStudentEvents(
     filters: EventSearchFilters,
 ): Promise<EventSearchResponse> {
     const events = await getEvents(filters.q, undefined, studentId);   // GET /api/events?search=...&student_id=...
-    return { events, searched_at: new Date().toISOString() };          // wrap to the shape the context expects
+    return {events, searched_at: new Date().toISOString()};          // wrap to the shape the context expects
 }
-
