@@ -32,6 +32,8 @@ export function toEvent(raw: EventResponseFront): Event {
         isRecommended: raw.is_recommended ?? false,
         photo_url: raw.photo_url ?? "",
         reason: raw.reason ?? undefined,
+        publishedAt: raw.published_at ?? undefined,
+        lastViewedAt: raw.last_viewed_at ?? undefined,
     };
 }
 

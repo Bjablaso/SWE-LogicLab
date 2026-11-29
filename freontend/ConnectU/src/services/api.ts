@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import {Event, EventSearchFilters} from "@/insterface/eventInterface";
 
 
@@ -35,6 +36,8 @@ export interface EventResponseFront {
     is_recommended: boolean | null;  // null when not ranked (search / get_events)
     photo_url: string | null
     reason?: string | null;          // why an AI pick was chosen; only on recommended events
+    published_at?: string | null;    // when the event was published, for the "Published date" sort
+    last_viewed_at?: string | null;  // when this student last opened it, for "Recently viewed"
 }
 
 export interface StudentFeedSyncResponse {
@@ -53,7 +56,29 @@ export interface EventSearchResponse {
     searched_at: string;          // freshness only, NOT a sync cursor
 }
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
+// EXPO_PUBLIC_API_URL=auto (or empty in development) means "the laptop running Expo, port 8000",
+// so the address keeps working when the laptop's Wi-Fi IP changes
+const DEV_BACKEND_PORT = 8000;
+
+function devBackendUrl(): string | undefined {
+    const expoHost = Constants.expoConfig?.hostUri?.split(":")[0];
+    const webHost = typeof window !== "undefined" ? window.location?.hostname : undefined;
+    const host = expoHost || webHost;
+    return host ? `http://${host}:${DEV_BACKEND_PORT}` : undefined;
+}
+
+function resolveApiUrl(): string | undefined {
+    const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+    if (configured === "auto") {
+        return devBackendUrl();
+    }
+    if (configured) {
+        return configured.replace(/\/+$/, "");
+    }
+    return __DEV__ ? devBackendUrl() : undefined;   // release builds need a real URL
+}
+
+const API_URL = resolveApiUrl();
 
 if (!API_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");

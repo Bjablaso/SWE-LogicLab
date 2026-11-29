@@ -17,6 +17,8 @@ export interface Event {
     isRecommended: boolean,
     photo_url?: string
     reason?: string            // why an AI pick was chosen
+    publishedAt?: string       // ISO time, for the "Published date" sort
+    lastViewedAt?: string      // ISO time this student last opened it, for "Recently viewed"
 }
 
 export interface EventStore {

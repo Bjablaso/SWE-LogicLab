@@ -4,8 +4,8 @@ import {DEFAULT_FILTERS, FilterValues, OPTIONS} from "@/component/FilterPanel";
 import {Event, EventSearchFilters} from "@/insterface/eventInterface";
 import {getCategories, getInterests} from "@/services/api";
 
-// Sorts the app can do itself; the other placeholder sorts need backend data
-const SORT_OPTIONS = ["Event date", "Title", "Availability"];
+// Sorts the app does itself, using fields the backend sends with every event
+const SORT_OPTIONS = ["Event date", "Title", "Published date", "Availability", "Recently viewed"];
 
 // ---------------------------------------------------------------- one shared filter state
 // The mobile panel, the web bar and the search box all read and change the same values
@@ -57,12 +57,24 @@ function spotsKey(event: Event) {
     return event.capacity > 0 ? event.spotsLeft : Number.MAX_SAFE_INTEGER;   // open events last
 }
 
+// Events without the time (never viewed, or published before we stored it) always go last
+function compareTimes(a: string | undefined, b: string | undefined, ascending: boolean) {
+    if (!a || !b) return (a ? 0 : 1) - (b ? 0 : 1);
+    return ascending ? a.localeCompare(b) : b.localeCompare(a);
+}
+
 export function sortEvents(events: Event[], sortBy: string, ascending: boolean): Event[] {
     const compare: Record<string, (a: Event, b: Event) => number> = {
         "Event date": (a, b) => startKey(a).localeCompare(startKey(b)),
         Title: (a, b) => a.title.localeCompare(b.title),
         Availability: (a, b) => spotsKey(a) - spotsKey(b),
     };
+    if (sortBy === "Published date") {
+        return [...events].sort((a, b) => compareTimes(a.publishedAt, b.publishedAt, ascending));
+    }
+    if (sortBy === "Recently viewed") {
+        return [...events].sort((a, b) => compareTimes(a.lastViewedAt, b.lastViewedAt, ascending));
+    }
     if (!compare[sortBy]) return events;
     const sorted = [...events].sort(compare[sortBy]);
     return ascending ? sorted : sorted.reverse();

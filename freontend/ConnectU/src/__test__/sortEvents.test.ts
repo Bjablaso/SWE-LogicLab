@@ -25,5 +25,16 @@ test("sorts by date, title and spots left, both ways", () => {
 });
 
 test("an unknown sort keeps the order", () => {
-    expect(ids(sortEvents(events, "Recently viewed", true))).toEqual([1, 2, 3]);
+    expect(ids(sortEvents(events, "Venue", true))).toEqual([1, 2, 3]);
+});
+
+test("sorts by published and viewed times, events without a time last", () => {
+    const timed = [
+        {...events[0], publishedAt: "2026-11-20T10:00:00Z"},
+        {...events[1]},                                         // never viewed, no published time
+        {...events[2], publishedAt: "2026-11-25T10:00:00Z", lastViewedAt: "2026-11-28T09:00:00Z"},
+    ];
+    expect(ids(sortEvents(timed, "Published date", false))).toEqual([3, 1, 2]);
+    expect(ids(sortEvents(timed, "Published date", true))).toEqual([1, 3, 2]);
+    expect(ids(sortEvents(timed, "Recently viewed", false))).toEqual([3, 1, 2]);
 });
