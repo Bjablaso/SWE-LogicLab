@@ -4,6 +4,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from app.database import engine
 from app.models import Event, Category
+from app.services.event_tagging import tag_events
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,8 @@ def insert_event(event: Event) -> int:
         session.add(event)
         session.commit()
         session.refresh(event)
+        # Towson sends no tags, so add interest tags right after the insert
+        tag_events(session, [event])
         return event.event_id
 
 def ensure_category_exists(
@@ -63,7 +66,7 @@ def get_event_category_id(event_types: list[dict]) -> int:
     for event_type in event_types:
         mapped = TOWSON_TO_CATEGORY.get(event_type["name"])
         if mapped:
-            category_id = ensure_category_exists(mapped)
+            category_id = ensure_category_exists(mapped, create=True)
             if category_id is not None:
                 return category_id
 

@@ -1,0 +1,65 @@
+"""Tests for interest tagging and category mapping of imported Towson events.
+
+Covers the whole-word name match, tagging by category, and creating a mapped
+category that is missing from the database.
+"""
+from datetime import datetime, timezone
+
+import pytest
+from sqlmodel import select
+
+import app.services.schedulerService as scheduler_service
+from app.models import Category, Event, EventInterest, Interest
+from app.services.event_tagging import name_in_text, tag_events
+from app.services.schedulerService import get_event_category_id
+
+
+def interest_id(session, name: str) -> int:
+    statement = select(Interest.interest_id).where(Interest.interest_name == name)
+    return session.exec(statement).one()
+
+
+def category_id(session, name: str) -> int:
+    statement = select(Category.category_id).where(Category.category_name == name)
+    return session.exec(statement).one()
+
+
+@pytest.mark.unit
+def test_name_match_is_whole_word_so_cloudy_is_not_cloud():
+    assert name_in_text("Cloud", "Intro to cloud computing")
+    assert name_in_text("Cloud", "Clouds and storage")
+    assert not name_in_text("Cloud", "A cloudy afternoon walk")
+
+
+@pytest.mark.integration
+def test_tagging_adds_category_interests_and_names_found_in_text(session):
+    event = Event(
+        category_id=category_id(session, "Arts"),
+        title="Open Mic Night",
+        description="Bring your music and meet the volunteering club.",
+        start_datetime=datetime(2026, 12, 10, 19, tzinfo=timezone.utc),
+    )
+    session.add(event)
+    session.commit()
+
+    added = tag_events(session, [event])
+    tags = set(session.exec(
+        select(EventInterest.interest_id).where(EventInterest.event_id == event.event_id)
+    ).all())
+
+    expected_names = ["Music", "Theater", "Film", "Volunteering", "Club"]
+    assert tags == {interest_id(session, name) for name in expected_names}
+    assert added == len(expected_names)
+    assert tag_events(session, [event]) == 0
+
+
+@pytest.mark.integration
+def test_mapped_category_is_created_when_missing(session, monkeypatch):
+    # A Towson type that maps to a category the seed data doesn't have
+    monkeypatch.setitem(scheduler_service.TOWSON_TO_CATEGORY, "Esports", "Gaming")
+    # The importer opens its own sessions on the engine; use the test transaction instead
+    monkeypatch.setattr(scheduler_service, "engine", session.connection())
+
+    new_id = get_event_category_id([{"name": "Esports"}])
+
+    assert session.get(Category, new_id).category_name == "Gaming"
