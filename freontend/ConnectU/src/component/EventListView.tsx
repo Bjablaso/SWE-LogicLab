@@ -262,6 +262,7 @@ const SearchResults = ({results, isSearching, error, query, onSelectEvent}: Sear
     if (error) {
         return (
             <View className="w-full h-[87%] items-center pt-10">
+                {IS_WEB && <View className="w-full pb-6"><InlineFilterBar/></View>}
                 <Text className="text-base text-red-500">{error}</Text>
             </View>
         );
@@ -270,7 +271,9 @@ const SearchResults = ({results, isSearching, error, query, onSelectEvent}: Sear
     if (results.length === 0) {
         // UC-3 alternate path
         return (
-            <View className="w-full h-[87%] items-center pt-10 gap-2">
+            <View className="w-full h-[87%] items-center gap-2">
+                {/* web: keep the filter bar so filters can be changed or cleared */}
+                {IS_WEB && <View className="w-full pb-8"><InlineFilterBar/></View>}
                 <Feather name="search" size={32} color={colors.baseFont}/>
                 <Text className="text-lg font-bold text-baseFont">No results found</Text>
                 {query ? <Text className="text-sm text-muted">Nothing matches "{query}"</Text> : null}
@@ -290,6 +293,7 @@ const SearchResults = ({results, isSearching, error, query, onSelectEvent}: Sear
                 {/*    text={`${results.length} ${results.length === 1 ? "result" : "results"}${query ? ` for "${query}"` : ""}`}*/}
                 {/*    textSize="xxl"*/}
                 {/*/>*/}
+                {IS_WEB && <InlineFilterBar/>}
                 <EventGrid events={results} onSelectEvent={onSelectEvent}/>
                 {/*{results.map(event => (*/}
                 {/*    <TouchableOpacity key={event.eventId} onPress={() => onSelectEvent(event.eventId)}>*/}
