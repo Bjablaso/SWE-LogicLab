@@ -103,3 +103,25 @@ def test_upcoming_events_get_tags_for_interests_added_later(session, monkeypatch
 
     assert interest_id(session, "Yoga") in tags_of(upcoming)
     assert tags_of(past) == set()
+
+
+@pytest.mark.integration
+def test_towson_event_types_add_their_interests(session):
+    # Filed under Student Life, and the text never says "basketball"
+    event = Event(
+        category_id=category_id(session, "Student Life"),
+        title="Tigers vs. Delaware watch party",
+        description="Free pizza in the Union.",
+        start_datetime=datetime(2026, 12, 12, 19, tzinfo=timezone.utc),
+    )
+    session.add(event)
+    session.commit()
+
+    tag_events(session, [event], ["Men's Basketball", "Baseball", "Students"])
+    tags = set(session.exec(
+        select(EventInterest.interest_id).where(EventInterest.event_id == event.event_id)
+    ).all())
+
+    # Basketball comes from the type label; Baseball and Students have no entry
+    expected = {interest_id(session, name) for name in ["Volunteering", "Club", "Basketball"]}
+    assert tags == expected

@@ -61,3 +61,14 @@ def test_category_list_comes_from_the_database(client):
     response = client.get("/api/students/categories/all")
     assert response.status_code == 200
     assert "Arts" in response.json() and "Technology" in response.json()
+
+
+def test_search_sends_published_and_last_viewed_times(client):
+    event_id = client.get(SEARCH_URL).json()["events"][0]["event_id"]
+    before = client.get(SEARCH_URL).json()["events"][0]
+    assert before["last_viewed_at"] is None
+    assert "published_at" in before
+
+    client.post(f"/api/students/1/events/{event_id}/view")
+    events = {e["event_id"]: e for e in client.get(SEARCH_URL).json()["events"]}
+    assert events[event_id]["last_viewed_at"] is not None

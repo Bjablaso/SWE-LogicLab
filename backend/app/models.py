@@ -66,6 +66,7 @@ class Event(SQLModel, table=True):
     status: str = "active"
     photo_url: Optional[str] = None
     source: str=" "
+    published_at: Optional[datetime] = None    # when Towson published it (its created_at)
     # PENDING TEAM APPROVAL: needs `updated_at` column + trigger in Supabase.
     # Enables cursor-based delta sync in student_feed.py.
     # updated_at: datetime = Field(

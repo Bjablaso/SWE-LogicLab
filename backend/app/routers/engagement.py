@@ -25,6 +25,7 @@ from app.services.student_feed import (
     _active_rsvp_counts,
     _category_names,
     _rsvp_ids,
+    _viewed_times,
     _saved_ids,
     _to_feed_event,
     _upcoming_clause,
@@ -71,7 +72,8 @@ def _wrap_list(session: Session, student_id: int, events: list[Event]) -> list[d
     rsvp_counts = _active_rsvp_counts(session, [e.event_id for e in events])
     saved = _saved_ids(session, student_id)
     rsvpd = _rsvp_ids(session, student_id)
-    return [_to_feed_event(e, categories, rsvp_counts, saved, rsvpd) for e in events]
+    viewed = _viewed_times(session, student_id)
+    return [_to_feed_event(e, categories, rsvp_counts, saved, rsvpd, viewed=viewed) for e in events]
 
 
 # ---------------------------------------------------------------- saved events

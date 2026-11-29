@@ -26,6 +26,7 @@ from app.models import (
     RSVP,
     Category,
     Event,
+    EventView,
     EventInterest,
     SavedEvent,
     Student,
@@ -64,6 +65,14 @@ def _saved_ids(session: Session, student_id: int) -> set[int]:
     return set(session.exec(
         select(SavedEvent.event_id).where(SavedEvent.student_id == student_id)
     ).all())
+
+
+def _viewed_times(session: Session, student_id: int) -> dict[int, datetime]:
+    # When this student last opened each event, for the "Recently viewed" sort
+    rows = session.exec(
+        select(EventView.event_id, EventView.last_viewed_at).where(EventView.student_id == student_id)
+    ).all()
+    return dict(rows)
 
 
 def _rsvp_ids(session: Session, student_id: int) -> set[int]:
@@ -150,6 +159,7 @@ def _to_feed_event(
     rsvpd: set[int],
     recommended: Optional[set[int]] = None,     # None = not ranked (search)
     reasons: Optional[dict[int, Optional[str]]] = None,   # why each pick was chosen
+    viewed: Optional[dict[int, datetime]] = None,          # this student's last view times
 ) -> dict:
     is_rsvpd = event.event_id in rsvpd
     spots_left = (
@@ -172,6 +182,8 @@ def _to_feed_event(
         # FIX: search passes no `recommended`; `x in None` would crash
         "is_recommended": None if recommended is None else event.event_id in recommended,
         "reason": (reasons or {}).get(event.event_id),
+        "published_at": event.published_at,
+        "last_viewed_at": (viewed or {}).get(event.event_id),
     }
 
 
@@ -232,10 +244,11 @@ def sync_student_feed(
     #     ).all())
 
     recommended = set(recommended_ids)
+    viewed = _viewed_times(session, student_id)
 
     return {
         "events": [
-            _to_feed_event(e, categories, rsvp_counts, saved, rsvpd, recommended, reasons)
+            _to_feed_event(e, categories, rsvp_counts, saved, rsvpd, recommended, reasons, viewed)
             for e in to_send
         ],
         "removed_ids": removed_ids,
@@ -256,7 +269,8 @@ def wrap_single_event(session: Session, event: Event, student_id: Optional[int] 
     if student_id is not None:
         saved = _saved_ids(session, student_id)
         rsvpd = _rsvp_ids(session, student_id)
+        viewed = _viewed_times(session, student_id)
     else:
-        saved, rsvpd = set(), set()
+        saved, rsvpd, viewed = set(), set(), {}
 
-    return _to_feed_event(event, categories, rsvp_counts, saved, rsvpd)   # is_recommended = None
+    return _to_feed_event(event, categories, rsvp_counts, saved, rsvpd, viewed=viewed)   # is_recommended = None

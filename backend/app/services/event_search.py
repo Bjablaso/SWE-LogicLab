@@ -15,6 +15,7 @@ from app.services.student_feed import (
     _category_names,
     _require_student,
     _rsvp_ids,
+    _viewed_times,
     _saved_ids,
     _to_feed_event,
     _upcoming_clause,
@@ -83,10 +84,11 @@ def search_events(
     rsvp_counts = _active_rsvp_counts(session, [e.event_id for e in results])
     saved = _saved_ids(session, student_id)
     rsvpd = _rsvp_ids(session, student_id)
+    viewed = _viewed_times(session, student_id)
 
     return {
         "events": [
-            _to_feed_event(e, categories, rsvp_counts, saved, rsvpd)
+            _to_feed_event(e, categories, rsvp_counts, saved, rsvpd, viewed=viewed)
             for e in results
         ],
         "searched_at": searched_at,

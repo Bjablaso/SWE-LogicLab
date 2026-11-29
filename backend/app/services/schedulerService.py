@@ -38,13 +38,13 @@ def event_exists(event_id: int) -> bool:
 
 # app/services/schedulerService.py
 # Uses the Session, engine, and Event imports you already have.
-def insert_event(event: Event) -> int:
+def insert_event(event: Event, type_names: list[str] = ()) -> int:
     with Session(engine) as session:
         session.add(event)
         session.commit()
         session.refresh(event)
         # Towson sends no tags, so add interest tags right after the insert
-        tag_events(session, [event])
+        tag_events(session, [event], type_names)
         return event.event_id
 
 def ensure_category_exists(

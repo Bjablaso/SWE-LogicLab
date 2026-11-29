@@ -79,6 +79,8 @@ def background_task_daily(days: int = EVERY_SEVEN_DAYS):
                     continue
 
                 photoUrl = event["photo_url"] or " "
+                created_at = event.get("created_at")    # when Towson published it
+                type_names = [t["name"] for t in event["filters"].get("event_types", [])]
 
                 newEvent = Event(
                     event_id=id,
@@ -93,10 +95,11 @@ def background_task_daily(days: int = EVERY_SEVEN_DAYS):
                     status="active",
                     photo_url=photoUrl,
                     source="Towson University",
+                    published_at=datetime.datetime.fromisoformat(created_at) if created_at else None,
                 )
 
                 logger.info("Loading new event into the database...")
-                insert_event(newEvent)
+                insert_event(newEvent, type_names)
                 print(location)
             except Exception:
                 logger.exception("Failed to load event %s, skipping", event.get("title"))
