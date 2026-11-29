@@ -90,19 +90,20 @@ def test_prompt_has_no_student_name_or_email(client, session, fake_model):
 
 
 @pytest.mark.integration
-def test_bad_picks_are_dropped_and_the_list_is_topped_up(client, session, fake_model):
+def test_bad_picks_are_cleaned_and_the_list_is_topped_up(client, session, fake_model):
     ids = event_ids(session)
     messy = (
         "Sure! ```json\n"
         + reply_for((ids["AI Career Panel"], "Good fit"), (9999, "unknown"),
-                    (ids["AI Career Panel"], "again"))
+                    (ids["AI Career Panel"], "again"),
+                    (str(ids["Basketball Tournament"]), "Sent as text"))
         + "\n```"
     )
     fake_model(messy)
 
     recommended = feed(client)["recommended_ids"]
 
-    assert recommended[0] == ids["AI Career Panel"]
+    assert recommended[:2] == [ids["AI Career Panel"], ids["Basketball Tournament"]]
     assert 9999 not in recommended
     assert len(recommended) == len(set(recommended)) == len(ids)
 

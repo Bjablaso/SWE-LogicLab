@@ -6,7 +6,7 @@ from tzlocal import get_localzone
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.models import Event
-from app.services.schedulerService import event_exists, insert_event, get_event_category_id
+from app.services.schedulerService import event_exists, insert_event, get_event_category_id, is_staff_only
 from app.api_event import EVENTS_URL, EVERY_SEVEN_DAYS, EVERY_THIRTY_DAYS
 
 
@@ -53,6 +53,10 @@ def background_task_daily(days: int = EVERY_SEVEN_DAYS):
 
             if event_exists(id):
                 logger.info("Event exist in database, skipping event.....")
+                continue
+
+            if is_staff_only(event["filters"].get("event_types", [])):
+                logger.info("Staff-only event, skipping: %s", event.get("title"))
                 continue
 
             try:

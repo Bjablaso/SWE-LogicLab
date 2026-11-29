@@ -8,7 +8,10 @@ from app.services.event_tagging import tag_events
 
 logger = logging.getLogger(__name__)
 
-FALLBACK_CATEGORY = "Student Life"
+FALLBACK_CATEGORY = "Other"   # keeps unmapped events apart from Towson's own Student Life
+
+# Towson types for events meant only for employees; the app is for students
+STAFF_ONLY_TYPES = {"Faculty/Staff"}
 
 # Towson event type name -> our category name
 TOWSON_TO_CATEGORY = {
@@ -59,6 +62,10 @@ def ensure_category_exists(
             Category.category_name == category_name
         )
         return session.exec(statement).one_or_none()
+
+
+def is_staff_only(event_types: list[dict]) -> bool:
+    return any(event_type["name"] in STAFF_ONLY_TYPES for event_type in event_types)
 
 
 def get_event_category_id(event_types: list[dict]) -> int:

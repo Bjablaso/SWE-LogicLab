@@ -167,6 +167,8 @@ def clean_picks(raw_picks: list[dict], valid_ids: set[int]) -> list[dict]:
     picks, seen = [], set()
     for raw in raw_picks:
         event_id = raw.get("event_id") if isinstance(raw, dict) else None
+        if isinstance(event_id, str) and event_id.isdigit():
+            event_id = int(event_id)      # models sometimes send ids as text
         if event_id not in valid_ids or event_id in seen:
             continue
         seen.add(event_id)

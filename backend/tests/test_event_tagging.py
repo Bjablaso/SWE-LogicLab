@@ -11,7 +11,7 @@ from sqlmodel import select
 import app.services.schedulerService as scheduler_service
 from app.models import Category, Event, EventInterest, Interest
 from app.services.event_tagging import name_in_text, tag_events
-from app.services.schedulerService import get_event_category_id
+from app.services.schedulerService import get_event_category_id, is_staff_only
 
 
 def interest_id(session, name: str) -> int:
@@ -47,7 +47,7 @@ def test_tagging_adds_category_interests_and_names_found_in_text(session):
         select(EventInterest.interest_id).where(EventInterest.event_id == event.event_id)
     ).all())
 
-    expected_names = ["Music", "Theater", "Film", "Volunteering", "Club"]
+    expected_names = ["Music", "Theatre", "Dance", "Film", "Volunteering", "Club"]
     assert tags == {interest_id(session, name) for name in expected_names}
     assert added == len(expected_names)
     assert tag_events(session, [event]) == 0
@@ -63,3 +63,10 @@ def test_mapped_category_is_created_when_missing(session, monkeypatch):
     new_id = get_event_category_id([{"name": "Esports"}])
 
     assert session.get(Category, new_id).category_name == "Gaming"
+
+
+@pytest.mark.unit
+def test_events_typed_faculty_staff_are_staff_only():
+    assert is_staff_only([{"name": "Faculty/Staff"}, {"name": "Presidential Event"}])
+    assert not is_staff_only([{"name": "Student Life"}])
+    assert not is_staff_only([])
