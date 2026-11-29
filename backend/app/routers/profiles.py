@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from app.database import get_session
-from app.models import Interest, Student, StudentInterest, User
+from app.models import Category, Interest, Student, StudentInterest, User
 from app.services.scoring import STARTING_SCORE, clear_picks
 from app.schemas.account import (
     InterestResponse,
@@ -31,6 +31,13 @@ def get_interests(
         for interest in interests
         if interest.interest_id is not None
     ]
+
+
+# Category names for the app's filter list, so it never hardcodes them
+@router.get("/categories/all", response_model=list[str])
+def get_categories(session: Session = Depends(get_session)) -> list[str]:
+    statement = select(Category.category_name).order_by(Category.category_name)
+    return list(session.exec(statement).all())
 
 
 def get_profile(

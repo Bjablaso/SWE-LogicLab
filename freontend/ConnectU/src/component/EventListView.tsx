@@ -21,6 +21,7 @@ import {useTheme} from "@/hooks/use-theme";
 import {FilterPanel} from "@/component/FilterPanel";
 import {IS_WEB} from "react-native-reanimated/src/common";
 import {InlineFilterBar} from "@/component/InlineFilterBar";
+import {sortEvents, useEventFilters} from "@/hooks/useEventFilters";
 // import {InlineFilterBar} from "@/component/InlineFilterBar";
 
 
@@ -96,30 +97,26 @@ const EventGrid = ({events, onSelectEvent}: EventGridProps) => {
 
 const Search = ({onOpenFilters}: SearchProps) => {
     const {colors} = useTheme();
-    const {searchEvents, clearSearch, lastSearch} = useEventContext();
+    const {lastSearch} = useEventContext();
+    const {search} = useEventFilters();             // keeps the chosen filters with the text
 
     // Refill from the last search, so text survives opening a detail and coming back
     const [text, setText] = useState(lastSearch?.q ?? "");
 
     function submit() {
-        const q = text.trim();
-        if (q) {
-            searchEvents({q});
-        } else {
-            clearSearch();
-        }
+        search(text.trim());
     }
 
     function onChange(value: string) {
         setText(value);
         if (value.trim() === "") {
-            clearSearch();                      // box emptied → back to the feed
+            search(undefined);                  // box emptied → filters only, or back to the feed
         }
     }
 
     function clear() {
         setText("");
-        clearSearch();
+        search(undefined);
     }
 
     return (
@@ -318,6 +315,7 @@ export const EventListView = ({eventState, isLoadDetailScreen}: EventListViewPro
     const [filtersOpen, setFiltersOpen] = useState(false);
 
     const {searchResults, isSearching, searchError, lastSearch} = useEventContext();
+    const {filters} = useEventFilters();
     const state = eventState;
 
     // Feed: the backend already filtered to upcoming and ordered state.events.
@@ -326,7 +324,9 @@ export const EventListView = ({eventState, isLoadDetailScreen}: EventListViewPro
     const recommendedEvents = (state.recommendedIds ?? [])
         .map(id => byId.get(id))
         .filter((e): e is Event => e !== undefined);
-    const upcomingEvents = state.events.filter(event => !event.isRecommended);
+    const upcomingEvents = sortEvents(
+        state.events.filter(event => !event.isRecommended), filters.sortBy, filters.ascending,
+    );
 
     // Tapping any card (feed or search) opens EventDetail in Discover
     const openDetails = (eventId: number) => isLoadDetailScreen(true, eventId);
@@ -344,7 +344,7 @@ export const EventListView = ({eventState, isLoadDetailScreen}: EventListViewPro
 
             {showSearch ? (
                 <SearchResults
-                    results={searchResults}
+                    results={sortEvents(searchResults, filters.sortBy, filters.ascending)}
                     isSearching={isSearching}
                     error={searchError}
                     query={lastSearch?.q}

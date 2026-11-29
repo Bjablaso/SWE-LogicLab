@@ -114,8 +114,10 @@ def search_student_events(
     location: Optional[str] = None,
     start_after: Optional[datetime] = None,
     start_before: Optional[datetime] = None,
+    interest: Optional[str] = None,
     session: Session = Depends(get_session),
 ):
     return search_events(
-        session, student_id, q, category, location, start_after, start_before
+        session, student_id, q, category, location, start_after, start_before,
+        interest=interest,
     )

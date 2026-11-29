@@ -49,3 +49,15 @@ def test_search_without_keyword_writes_no_search_row(client, session):
 def test_search_for_unknown_student_returns_404(client):
     response = client.get("/api/students/9999/events/search", params={"q": "aws"})
     assert response.status_code == 404
+
+
+def test_interest_filter_returns_only_events_tagged_with_it(client):
+    response = client.get(SEARCH_URL, params={"interest": "cloud"})
+    assert response.status_code == 200
+    assert event_titles(response) == ["AWS Security Workshop"]
+
+
+def test_category_list_comes_from_the_database(client):
+    response = client.get("/api/students/categories/all")
+    assert response.status_code == 200
+    assert "Arts" in response.json() and "Technology" in response.json()

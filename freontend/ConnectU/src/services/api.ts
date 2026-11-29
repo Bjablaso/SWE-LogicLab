@@ -34,6 +34,7 @@ export interface EventResponseFront {
     is_rsvpd: boolean;
     is_recommended: boolean | null;  // null when not ranked (search / get_events)
     photo_url: string | null
+    reason?: string | null;          // why an AI pick was chosen; only on recommended events
 }
 
 export interface StudentFeedSyncResponse {
@@ -171,6 +172,7 @@ export async function searchStudentEvents(
     if (filters.q) params.append("q", filters.q);
     if (filters.category) params.append("category", filters.category);
     if (filters.location) params.append("location", filters.location);
+    if (filters.interest) params.append("interest", filters.interest);
     if (filters.startAfter) params.append("start_after", filters.startAfter.toISOString());
     if (filters.startBefore) params.append("start_before", filters.startBefore.toISOString());
 
@@ -180,3 +182,12 @@ export async function searchStudentEvents(
     );
 }
 
+// Names for the filter dropdowns, so the app never hardcodes them
+export async function getCategories(): Promise<string[]> {
+    return request<string[]>("/api/students/categories/all");
+}
+
+export async function getInterests(): Promise<string[]> {
+    const interests = await request<{ interest_id: number; name: string }[]>("/api/students/interests/all");
+    return interests.map(interest => interest.name);
+}

@@ -9,7 +9,7 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
-from app.models import Category, Event, SearchHistory
+from app.models import Category, Event, EventInterest, Interest, SearchHistory
 from app.services.student_feed import (
     _active_rsvp_counts,
     _category_names,
@@ -29,6 +29,7 @@ def search_events(
     location: Optional[str] = None,
     start_after: Optional[datetime] = None,
     start_before: Optional[datetime] = None,
+    interest: Optional[str] = None,
 ) -> dict:
     _require_student(session, student_id)
     searched_at = datetime.now(timezone.utc)
@@ -51,6 +52,14 @@ def search_events(
         statement = statement.join(
             Category, Category.category_id == Event.category_id
         ).where(Category.category_name.ilike(category.strip()))
+
+    # Interest by name: events tagged with it
+    if interest:
+        statement = (
+            statement.join(EventInterest, EventInterest.event_id == Event.event_id)
+            .join(Interest, Interest.interest_id == EventInterest.interest_id)
+            .where(Interest.interest_name.ilike(interest.strip()))
+        )
 
     # Location
     if location:
