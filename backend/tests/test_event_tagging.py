@@ -11,7 +11,9 @@ from sqlmodel import select
 import app.services.schedulerService as scheduler_service
 from app.models import Category, Event, EventInterest, Interest
 from app.services.event_tagging import name_in_text, tag_events
-from app.services.schedulerService import get_event_category_id, is_staff_only
+from app.services.schedulerService import (
+    get_event_category_id, is_staff_only, tag_upcoming_events,
+)
 
 
 def interest_id(session, name: str) -> int:
@@ -70,3 +72,34 @@ def test_events_typed_faculty_staff_are_staff_only():
     assert is_staff_only([{"name": "Faculty/Staff"}, {"name": "Presidential Event"}])
     assert not is_staff_only([{"name": "Student Life"}])
     assert not is_staff_only([])
+
+
+@pytest.mark.integration
+def test_upcoming_events_get_tags_for_interests_added_later(session, monkeypatch):
+    # The importer opens its own sessions on the engine; use the test transaction instead
+    monkeypatch.setattr(scheduler_service, "engine", session.connection())
+    upcoming = Event(
+        category_id=category_id(session, "Wellness"),
+        title="Campus Yoga Hour",
+        description="Stretch and relax.",
+        start_datetime=datetime(2099, 1, 5, 17, tzinfo=timezone.utc),
+    )
+    past = Event(
+        category_id=category_id(session, "Wellness"),
+        title="Old Yoga Hour",
+        description="Stretch and relax.",
+        start_datetime=datetime(2020, 1, 5, 17, tzinfo=timezone.utc),
+    )
+    session.add_all([upcoming, past])
+    session.commit()
+
+    tag_upcoming_events()
+
+    def tags_of(event: Event) -> set[int]:
+        statement = select(EventInterest.interest_id).where(
+            EventInterest.event_id == event.event_id
+        )
+        return set(session.exec(statement).all())
+
+    assert interest_id(session, "Yoga") in tags_of(upcoming)
+    assert tags_of(past) == set()

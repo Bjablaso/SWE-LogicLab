@@ -6,7 +6,9 @@ from tzlocal import get_localzone
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.models import Event
-from app.services.schedulerService import event_exists, insert_event, get_event_category_id, is_staff_only
+from app.services.schedulerService import (
+    event_exists, insert_event, get_event_category_id, is_staff_only, tag_upcoming_events,
+)
 from app.api_event import EVENTS_URL, EVERY_SEVEN_DAYS, EVERY_THIRTY_DAYS
 
 
@@ -102,6 +104,9 @@ def background_task_daily(days: int = EVERY_SEVEN_DAYS):
 
         page_num = page["next_page"]
         time.sleep(1)
+
+    # New interests reach events imported earlier
+    logger.info("Added %s interest tags to upcoming events", tag_upcoming_events())
 
 
 def background_task_every_thirty_day():

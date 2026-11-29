@@ -1,10 +1,12 @@
 import logging
+from datetime import datetime, timezone
 from sqlmodel import Session, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from app.database import engine
 from app.models import Event, Category
 from app.services.event_tagging import tag_events
+from app.services.student_feed import _upcoming_clause
 
 logger = logging.getLogger(__name__)
 
@@ -79,3 +81,15 @@ def get_event_category_id(event_types: list[dict]) -> int:
 
     # No event types, or none of them map -> fallback
     return ensure_category_exists(FALLBACK_CATEGORY, create=True)
+
+
+def tag_upcoming_events() -> int:
+    # Re-tag events that haven't ended, so interests added later reach them too
+    with Session(engine) as session:
+        events = session.exec(
+            select(Event).where(
+                Event.status == "active",
+                _upcoming_clause(datetime.now(timezone.utc)),
+            )
+        ).all()
+        return tag_events(session, list(events))
