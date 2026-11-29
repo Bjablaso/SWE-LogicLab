@@ -1,6 +1,13 @@
 from pydantic import BaseModel, EmailStr, Field
 
 
+class ProfileCreation(BaseModel):
+    user_id: int
+    fist_name: str
+    last_name: str
+    email: str
+    role: str
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     display_name: str = Field(min_length=1, max_length=100)

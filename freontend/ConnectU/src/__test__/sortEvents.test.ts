@@ -1,6 +1,9 @@
 import {sortEvents} from "@/hooks/useEventFilters";
 import {Event} from "@/insterface/eventInterface";
 
+// Sorting never talks to Supabase; skip creating the login client (it needs native storage)
+jest.mock("@/services/supabase", () => ({supabase: {}}));
+
 function makeEvent(eventId: number, title: string, eventDate: string, capacity: number, spotsLeft: number): Event {
     return {
         eventId, title, description: "", category: "Arts", eventDate, startTime: "10:00", endTime: "11:00",

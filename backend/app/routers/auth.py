@@ -11,7 +11,7 @@ from app.schemas.account import (
     RegisterRequest,
 )
 from app.security import hash_password, verify_password
-
+from app.current_user import get_current_user
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
@@ -123,3 +123,15 @@ def login(
 @router.post("/logout", response_model=LogoutResponse)
 def logout() -> LogoutResponse:
     return LogoutResponse(message="Logged out successfully")
+
+
+@router.get("/me")
+def read_me(user: User = Depends(get_current_user)):
+    """Who is logged in. Also creates the users/students rows on first call."""
+    return {
+        "user_id": user.user_id,
+        "student_id": user.user_id,
+        "email": user.email,
+        "display_name": user.display_name,
+        "role": user.role,
+    }

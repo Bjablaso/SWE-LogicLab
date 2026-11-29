@@ -8,6 +8,7 @@ class User(SQLModel, table=True):
     __tablename__ = "users"
 
     user_id: Optional[int] = Field(default=None, primary_key=True)
+    auth_id: Optional[str] = Field(default=None, unique=True, index=True)   # ← add this: Supabase user ID
     email: Optional[str] = Field(
         default=None,
         max_length=255,

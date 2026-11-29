@@ -1,13 +1,22 @@
-import {Pressable, StyleSheet, Text, View} from "react-native";
-import {usePathname, useRouter} from "expo-router";
+import {Platform, Pressable, StyleSheet, Text, View} from "react-native";
+import {usePathname, useRouter, type Href} from "expo-router";
 import {Feather} from "@expo/vector-icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {useTheme} from "@/hooks/use-theme";
+import {useLogInContext} from "@/context/useLogInContext";
 
 const NAV_ITEMS = ["Discover", "Saved", "Attending", "Account"] as const;
 type NavItem = (typeof NAV_ITEMS)[number];
 
 export const WEB_NAV_WIDTH = 280;
+
+// "Discover" (label) → "/discover" (route, matches app/(tabs)/discover.tsx)
+const toPath = (name: NavItem) => `/${name.toLowerCase()}`;
+
+// Let go of keyboard focus before the old screen is hidden (stops the aria-hidden warning)
+function releaseFocus() {
+    if (Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur();
+}
 
 interface WebSideNavProps {
     pinned: boolean;
@@ -15,7 +24,7 @@ interface WebSideNavProps {
     onTogglePin: () => void;
     isDark?: boolean;
     onToggleTheme?: () => void;
-    onLogout?: () => void;
+   // onLogout?: () => void;
     role?: string;
 }
 
@@ -25,18 +34,20 @@ export function WebSideNav({
                                onTogglePin,
                                isDark = true,
                                onToggleTheme,
-                               onLogout,
+                              /// onLogout,
                                role = "Student",
                            }: WebSideNavProps) {
     const {colors} = useTheme();
-    const pathname = usePathname();
+    const pathname = usePathname().toLowerCase();
     const router = useRouter();
+    const {logout} = useLogInContext();
 
     const isActive = (name: NavItem) =>
-        pathname === `/${name}` || (name === "Discover" && pathname === "/");
+        pathname === toPath(name) || (name === "Discover" && pathname === "/");
 
     function go(name: NavItem) {
-        router.navigate(`/${name}` as never);
+        releaseFocus();
+        router.navigate(toPath(name) as Href);
         if (!pinned) onClose();
     }
 
@@ -131,7 +142,13 @@ export function WebSideNav({
             <View style={[s.divider, {backgroundColor: colors.border}]}/>
 
             {/* Log out */}
-            <Pressable onPress={onLogout} style={s.logout}>
+            <Pressable
+                onPress={() => {
+                    releaseFocus();
+                    logout()
+                   // (onLogout ?? )();        // use the prop if passed, otherwise the context
+                }}
+                style={s.logout}>
                 <Text style={[s.linkText, {color: colors.baseFont}]}>Log out</Text>
             </Pressable>
         </View>
