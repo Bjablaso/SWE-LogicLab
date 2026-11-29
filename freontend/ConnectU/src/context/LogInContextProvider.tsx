@@ -1,5 +1,5 @@
 import {LoginContext} from "@/context/LogInContext";
-import {useEffect, useState} from "react";
+import {useEffect, useReducer, useState} from "react";
 import type {Session} from "@supabase/supabase-js";
 import {SignUpDetails} from "@/insterface/loginInterface";
 import {supabase} from "@/services/supabase";
@@ -8,6 +8,7 @@ import {
     signOutWithSupabase,
     signUpWithSupabase,
 } from "@/services/authService";
+import {initialOnboarding, onboardingReducer} from "@/reducers/onboardingReducer";
 
 interface LogInContextProps {
     children?: React.ReactNode;
@@ -16,6 +17,7 @@ interface LogInContextProps {
 export const LoginContextProvider = ({children}: LogInContextProps) => {
     // The Supabase user session: null = logged out
     const [session, setSession] = useState<Session | null>(null);
+    const [onboardingState, dispatch] = useReducer(onboardingReducer, initialOnboarding)
 
     // True until we know whether a saved session exists (avoids flashing the login screen)
     const [isLoading, setIsLoading] = useState(true);
@@ -60,6 +62,8 @@ export const LoginContextProvider = ({children}: LogInContextProps) => {
                 login: loginHandler,
                 logout: logoutHandler,
                 signUp: signUpHandler,
+                dispatch,
+                onboardingState: onboardingState
             }}
         >
             {children}
