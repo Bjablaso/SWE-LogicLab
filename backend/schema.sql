@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS recommendations (
     event_id INTEGER NOT NULL REFERENCES events (event_id),
     relevance_score DOUBLE PRECISION NOT NULL,
     generated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reason VARCHAR,
     PRIMARY KEY (student_id, event_id)
 );
 

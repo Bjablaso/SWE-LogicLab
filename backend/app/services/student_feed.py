@@ -31,6 +31,7 @@ from app.models import (
     Student,
     StudentInterest,
 )
+from app.services.ai_recommender import pick_events
 from app.services.scoring import combine_scores
 
 RECOMMENDED_LIMIT = 5
@@ -148,6 +149,7 @@ def _to_feed_event(
     saved: set[int],
     rsvpd: set[int],
     recommended: Optional[set[int]] = None,     # None = not ranked (search)
+    reasons: Optional[dict[int, Optional[str]]] = None,   # why each pick was chosen
 ) -> dict:
     is_rsvpd = event.event_id in rsvpd
     spots_left = (
@@ -169,6 +171,7 @@ def _to_feed_event(
         "photo_url": (event.photo_url or "").strip() or None,
         # FIX: search passes no `recommended`; `x in None` would crash
         "is_recommended": None if recommended is None else event.event_id in recommended,
+        "reason": (reasons or {}).get(event.event_id),
     }
 
 
@@ -191,7 +194,20 @@ def sync_student_feed(
     ).all()
 
     scores = _relevance_scores(session, student_id, [e.event_id for e in upcoming])
-    recommended_ids = _recommended_ids(upcoming, scores)
+    categories = _category_names(session)
+    rsvp_counts = _active_rsvp_counts(session, [e.event_id for e in upcoming])
+    saved = _saved_ids(session, student_id)
+    rsvpd = _rsvp_ids(session, student_id)
+
+    # Picks come from events the student can still join
+    joinable = [
+        e for e in upcoming
+        if e.event_id not in rsvpd
+        and (e.capacity is None or rsvp_counts.get(e.event_id, 0) < e.capacity)
+    ]
+    picks = pick_events(session, student_id, joinable, scores, categories, sync_token)
+    recommended_ids = [pick["event_id"] for pick in picks]
+    reasons = {pick["event_id"]: pick["reason"] for pick in picks}
     ordered = _feed_order(upcoming, scores, sync_token)
 
     # ------------------------------------------------------------ FULL SYNC (current)
@@ -215,15 +231,11 @@ def sync_student_feed(
     #         )
     #     ).all())
 
-    categories = _category_names(session)
-    rsvp_counts = _active_rsvp_counts(session, [e.event_id for e in to_send])
-    saved = _saved_ids(session, student_id)
-    rsvpd = _rsvp_ids(session, student_id)
     recommended = set(recommended_ids)
 
     return {
         "events": [
-            _to_feed_event(e, categories, rsvp_counts, saved, rsvpd, recommended)
+            _to_feed_event(e, categories, rsvp_counts, saved, rsvpd, recommended, reasons)
             for e in to_send
         ],
         "removed_ids": removed_ids,

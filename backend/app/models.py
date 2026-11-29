@@ -106,6 +106,7 @@ class Recommendation(SQLModel, table=True):
     event_id: int = Field(foreign_key="events.event_id", primary_key=True)
     relevance_score: float
     generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    reason: Optional[str] = None
 
 
 class SavedEvent(SQLModel, table=True):
