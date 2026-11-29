@@ -7,9 +7,10 @@ from app.database import get_session
 from app.models import Event, EventView, Student
 from app.schemas import EventViewResponse, RecommendationResponse, EventResponseFront
 from app.services.recommendations import get_recommendations as calculate_recommendations
-from app.schemas import StudentFeedSyncResponse
+from app.schemas import StudentFeedSyncResponse, EventSearchResponse
 from typing import Optional
 from app.services.student_feed import sync_student_feed, wrap_single_event
+from app.services.event_search import search_events
 
 router = APIRouter(prefix="/api/students", tags=["Students"])
 
@@ -99,3 +100,19 @@ def student_feed(
         raise HTTPException(status_code=404, detail="Student not found")
 
     return sync_student_feed(session, student_id, since)
+
+
+# Search with the filters the app sends; a keyword search is saved to searches.
+@router.get("/{student_id}/events/search", response_model=EventSearchResponse)
+def search_student_events(
+    student_id: int,
+    q: Optional[str] = None,
+    category: Optional[str] = None,
+    location: Optional[str] = None,
+    start_after: Optional[datetime] = None,
+    start_before: Optional[datetime] = None,
+    session: Session = Depends(get_session),
+):
+    return search_events(
+        session, student_id, q, category, location, start_after, start_before
+    )
