@@ -1,4 +1,5 @@
 import {OnboardingAction, UserPicked} from "@/insterface/onboardingInterface";
+import {saveOnboarding} from "@/services/InterestStore";
 
 export const initialOnboarding: UserPicked = {
     userID: null,
@@ -45,6 +46,14 @@ export function onboardingReducer(state: UserPicked, action: OnboardingAction): 
 
         case "ADD_USER_ID": {
             return {...state, userID: action.payload.user_id};
+        }
+        case "STORE_ONBOARDING": {
+            void saveOnboarding(state);      // fire and forget; the reducer can't await
+            return state;
+        }
+
+        case "RETRIEVE_ONBOARDING": {
+            return action.payload;           // what loadOnboarding() returned
         }
 
         default:
