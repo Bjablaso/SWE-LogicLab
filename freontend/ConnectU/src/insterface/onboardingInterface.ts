@@ -24,5 +24,7 @@ export interface UserPicked {
 export type OnboardingAction =
     | {type: "ADD_INTEREST"; payload: {category: CategoryName; interest: string; }}
     | {type: "REMOVE_INTEREST"; payload:  {category: CategoryName; interest: string;}}
-    | {type: "ADD_USER_ID"; payload: { user_id: number }};
+    | {type: "ADD_USER_ID"; payload: { user_id: number }}
+    | {type: "STORE_ONBOARDING"}
+    | {type: "RETRIEVE_ONBOARDING"; payload: UserPicked};
 
