@@ -26,11 +26,14 @@ from app.models import (
     RSVP,
     Category,
     Event,
+    EventView,
     EventInterest,
     SavedEvent,
     Student,
     StudentInterest,
 )
+from app.services.ai_recommender import pick_events
+from app.services.scoring import combine_scores
 
 RECOMMENDED_LIMIT = 5
 CURSOR_SYNC_ENABLED = False           # flip to True once `updated_at` exists in Supabase
@@ -64,6 +67,14 @@ def _saved_ids(session: Session, student_id: int) -> set[int]:
     ).all())
 
 
+def _viewed_times(session: Session, student_id: int) -> dict[int, datetime]:
+    # When this student last opened each event, for the "Recently viewed" sort
+    rows = session.exec(
+        select(EventView.event_id, EventView.last_viewed_at).where(EventView.student_id == student_id)
+    ).all()
+    return dict(rows)
+
+
 def _rsvp_ids(session: Session, student_id: int) -> set[int]:
     return set(session.exec(
         select(RSVP.event_id).where(RSVP.student_id == student_id, RSVP.status == "active")
@@ -84,7 +95,7 @@ def _active_rsvp_counts(session: Session, event_ids: list[int]) -> dict[int, int
 # ---------------------------------------------------------------- ranking
 
 def _relevance_scores(session: Session, student_id: int, event_ids: list[int]) -> dict[int, float]:
-    """Average of the student's scores for each event's matching interests."""
+    """Combined score of the student's scores for each event's matching interests."""
     if not event_ids:
         return {}
 
@@ -104,7 +115,7 @@ def _relevance_scores(session: Session, student_id: int, event_ids: list[int]) -
         if tag.interest_id in student_scores:
             matched[tag.event_id].append(student_scores[tag.interest_id])
 
-    return {event_id: sum(s) / len(s) for event_id, s in matched.items()}
+    return {event_id: combine_scores(s) for event_id, s in matched.items()}
 
 
 def _recommended_ids(events: list[Event], scores: dict[int, float]) -> list[int]:
@@ -147,6 +158,8 @@ def _to_feed_event(
     saved: set[int],
     rsvpd: set[int],
     recommended: Optional[set[int]] = None,     # None = not ranked (search)
+    reasons: Optional[dict[int, Optional[str]]] = None,   # why each pick was chosen
+    viewed: Optional[dict[int, datetime]] = None,          # this student's last view times
 ) -> dict:
     is_rsvpd = event.event_id in rsvpd
     spots_left = (
@@ -165,8 +178,12 @@ def _to_feed_event(
         "spots_left": spots_left,
         "is_saved": event.event_id in saved and not is_rsvpd,   # RSVP wins
         "is_rsvpd": is_rsvpd,
+        "photo_url": (event.photo_url or "").strip() or None,
         # FIX: search passes no `recommended`; `x in None` would crash
         "is_recommended": None if recommended is None else event.event_id in recommended,
+        "reason": (reasons or {}).get(event.event_id),
+        "published_at": event.published_at,
+        "last_viewed_at": (viewed or {}).get(event.event_id),
     }
 
 
@@ -189,7 +206,20 @@ def sync_student_feed(
     ).all()
 
     scores = _relevance_scores(session, student_id, [e.event_id for e in upcoming])
-    recommended_ids = _recommended_ids(upcoming, scores)
+    categories = _category_names(session)
+    rsvp_counts = _active_rsvp_counts(session, [e.event_id for e in upcoming])
+    saved = _saved_ids(session, student_id)
+    rsvpd = _rsvp_ids(session, student_id)
+
+    # Picks come from events the student can still join
+    joinable = [
+        e for e in upcoming
+        if e.event_id not in rsvpd
+        and (e.capacity is None or rsvp_counts.get(e.event_id, 0) < e.capacity)
+    ]
+    picks = pick_events(session, student_id, joinable, scores, categories, sync_token)
+    recommended_ids = [pick["event_id"] for pick in picks]
+    reasons = {pick["event_id"]: pick["reason"] for pick in picks}
     ordered = _feed_order(upcoming, scores, sync_token)
 
     # ------------------------------------------------------------ FULL SYNC (current)
@@ -213,10 +243,6 @@ def sync_student_feed(
     #         )
     #     ).all())
 
-    categories = _category_names(session)
-    rsvp_counts = _active_rsvp_counts(session, [e.event_id for e in to_send])
-    saved = _saved_ids(session, student_id)
-    rsvpd = _rsvp_ids(session, student_id)
     recommended = set(recommended_ids)
     viewed = _viewed_times(session, student_id)
 
