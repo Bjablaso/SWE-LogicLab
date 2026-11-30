@@ -446,34 +446,36 @@ function ConfirmEmailModal({visible, email, onConfirm}: ConfirmEmailModalProps) 
                 className="flex-1 items-center justify-center px-6"
                 style={{backgroundColor: "rgba(0,0,0,0.6)"}}
             >
-                <Card>
-                    <Feather name="mail" size={rem(2.5)} color={colors.accent}/>
-                    <DiscoverSectionHeader text="Check your email" textSize="xxl"/>
+                <View style={{width: "100%", maxWidth: rem(28), backgroundColor: colors.surface, borderRadius: rem(1.5)}}>
+                    <Card>
+                        <Feather name="mail" size={rem(2.5)} color={colors.accent}/>
+                        <DiscoverSectionHeader text="Check your email" textSize="xxl"/>
 
-                    <Text className="text-body font-sans text-baseFont">
-                        We sent a confirmation link to{" "}
-                        <Text className="font-sans-bold">{email}</Text>.
-                        Confirm it to set up your account, then tap OK.
-                    </Text>
-                    <Text className="text-body font-sans text-baseFont opacity-70">
-                        Don't see it? Check your spam or junk folder.
-                    </Text>
-
-                    <ErrorText message={error}/>
-
-                    <Pressable
-                        onPress={ok}
-                        disabled={checking}
-                        accessibilityRole="button"
-                        className={`items-center justify-center rounded-full bg-accent py-4 hover:opacity-90 active:opacity-80 ${
-                            checking ? "opacity-60" : ""
-                        }`}
-                    >
-                        <Text className="text-button font-sans-bold text-onAccent">
-                            {checking ? "Checking..." : "OK"}
+                        <Text className="text-body font-sans text-baseFont">
+                            We sent a confirmation link to{" "}
+                            <Text className="font-sans-bold">{email}</Text>.
+                            Confirm it to set up your account, then tap OK.
                         </Text>
-                    </Pressable>
-                </Card>
+                        <Text className="text-body font-sans text-baseFont opacity-70">
+                            Don't see it? Check your spam or junk folder.
+                        </Text>
+
+                        <ErrorText message={error}/>
+
+                        <Pressable
+                            onPress={ok}
+                            disabled={checking}
+                            accessibilityRole="button"
+                            className={`items-center justify-center rounded-full bg-accent py-4 hover:opacity-90 active:opacity-80 ${
+                                checking ? "opacity-60" : ""
+                            }`}
+                        >
+                            <Text className="text-button font-sans-bold text-onAccent">
+                                {checking ? "Checking..." : "OK"}
+                            </Text>
+                        </Pressable>
+                    </Card>
+                </View>
             </View>
         </Modal>
     );
