@@ -74,8 +74,8 @@ export const LoginContextProvider = ({children}: LogInContextProps) => {
     }
 
     async function logoutHandler() {
-        // Clears the saved session -> onAuthStateChange sets session to null
         await signOutWithSupabase();
+        dispatch({type: "RETRIEVE_ONBOARDING", payload: initialOnboarding});   // clear the last user's picks
     }
 
     return (
