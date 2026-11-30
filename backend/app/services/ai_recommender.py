@@ -29,7 +29,10 @@ PICK_COUNT = 5
 CANDIDATE_LIMIT = 20
 PICKS_TTL_HOURS = int(os.getenv("PICKS_TTL_HOURS", "24"))
 FALLBACK_TTL_MINUTES = 10         # minutes fallback picks last before the AI is retried
-AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "5"))
+MIN_AI_TIMEOUT_SECONDS = 10.0     # the Gemini API rejects shorter deadlines
+AI_TIMEOUT_SECONDS = max(
+    MIN_AI_TIMEOUT_SECONDS, float(os.getenv("AI_TIMEOUT_SECONDS", "10"))
+)
 AI_MODEL = os.getenv("AI_MODEL", "gemma-4-26b-a4b-it")
 DESCRIPTION_CHARS = 300           # event text sent to the model, to keep replies fast
 REASON_CHARS = 120
