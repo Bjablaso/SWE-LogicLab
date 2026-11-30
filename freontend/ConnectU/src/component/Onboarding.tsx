@@ -22,7 +22,7 @@ interface Option {
     icon: FeatherName;
 }
 
-interface Category {
+export interface Category {
     name: CategoryName;
     icon: FeatherName;
     interests: Option[];
@@ -41,7 +41,7 @@ const DEPARTMENTS: Option[] = [
     "Undeclared",
 ].map(label => ({label, icon: "home" as FeatherName}));
 
-const CATEGORIES: Category[] = [
+export const CATEGORIES: Category[] = [
     {
         name: "Academics", icon: "book",
         interests: [
