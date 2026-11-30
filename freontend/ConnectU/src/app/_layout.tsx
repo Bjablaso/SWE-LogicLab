@@ -9,8 +9,11 @@ import {useLogInContext} from "@/context/useLogInContext";
 import {useTheme} from "@/hooks/use-theme";
 
 function RootNavigator() {
-    const {isAuthenticated} = useLogInContext();
+    const {isAuthenticated, isLoading} = useLogInContext();
     const {colors} = useTheme();          // OK here: AppThemeProvider is above this component
+
+    // Wait for the saved login: otherwise a reloaded page starts out as "logged out"
+    if (isLoading) return null;
 
     return (
         <Stack
