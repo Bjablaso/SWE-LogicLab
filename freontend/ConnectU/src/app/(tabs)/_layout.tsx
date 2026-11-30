@@ -120,6 +120,7 @@ export default function TabsLayout() {
                 sceneStyle: {backgroundColor: colors.background},
             }}
             // Web: no bottom bar (the side nav replaces it). Mobile: unchanged.
+            tabBar={isWeb ? () => null : (props) => <Navbar {...props}/>}
         >
             <Tabs.Screen name="discover"/>
             <Tabs.Screen name="saved"/>
