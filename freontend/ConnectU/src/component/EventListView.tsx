@@ -46,12 +46,14 @@ const EventGrid = ({events, onSelectEvent}: EventGridProps) => {
     const isWeb = Platform.OS === "web";
     const MAX_COLUMNS = 4;
 
+    // How many MIN_CARD_WIDTH cards fit in the space we have (web only)
     const fits = isWeb && width > 0
         ? Math.max(1, Math.floor((width + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP)))
         : 1;
 
     const columns = Math.max(1, Math.min(fits, events.length, MAX_COLUMNS));
 
+    // Split the space evenly; floor avoids rounding pushing the last card to a new row
     const cardWidth = columns === 1
         ? "100%"
         : Math.floor((width - GRID_GAP * (columns - 1)) / columns);
@@ -81,6 +83,7 @@ const EventGrid = ({events, onSelectEvent}: EventGridProps) => {
                     onLayout={e => onCardLayout(e.nativeEvent.layout.height)}
                     onPress={() => onSelectEvent(event.eventId)}
                 >
+                    {/* `hovered` exists on web only; on mobile it's always undefined */}
                     {(state: any) => (
                         <EventCard
                             event={event}
@@ -211,7 +214,7 @@ const UserFeed = ({recommendedEvents, upcomingEvents, onSelectEvent}: UserFeedPr
         <View className="w-full h-[87%]">
             <ScrollView
                 className="flex-1"
-                contentContainerClassName="gap-3 pb-10"
+                contentContainerClassName="gap-6 pb-10"
                 showsHorizontalScrollIndicator={false}
                 showsVerticalScrollIndicator={false}
                 //uncomment only when backend connected

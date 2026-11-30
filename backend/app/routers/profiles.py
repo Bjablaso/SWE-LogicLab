@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from psycopg import rows
 from sqlmodel import Session, select
 
 from app.database import get_session

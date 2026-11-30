@@ -13,6 +13,7 @@ from app.routers.events import router as events_router
 from app.routers.profiles import router as profiles_router
 from app.routers.students import router as students_router
 from app.scheduler import scheduler
+from app.routers.onboarding import router as onboarding_router
 
 cors_origins = [
     origin.strip()
@@ -49,6 +50,7 @@ app.include_router(engagement_router)
 app.include_router(students_router)
 app.include_router(auth_router)
 app.include_router(profiles_router)
+app.include_router(onboarding_router)
 
 
 @app.get("/")

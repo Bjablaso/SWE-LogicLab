@@ -10,6 +10,7 @@ from app.services.student_feed import _upcoming_clause
 
 logger = logging.getLogger(__name__)
 
+#FALLBACK_CATEGORY = "Student Life"
 FALLBACK_CATEGORY = "Other"   # keeps unmapped events apart from Towson's own Student Life
 
 # Towson types for events meant only for employees; the app is for students

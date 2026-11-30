@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import {Event, EventSearchFilters} from "@/insterface/eventInterface";
 import {supabase} from "@/services/supabase";
+import {UserPicked} from "@/insterface/onboardingInterface";
 
 
 export interface InterestSetUp {
@@ -48,6 +49,12 @@ export interface MeResponse {
     email: string;
     display_name: string;
     role: string;
+}
+
+// POST /api/students/{id}/onboarding
+export interface OnboardingSaved {
+    student_id: number;
+    added_interest_ids: number[];
 }
 
 export interface EventResponseFront {
@@ -245,6 +252,7 @@ export async function cancelRSVP(studentId: number, eventId: number): Promise<Ev
 export async function getRSVPs(studentId: number): Promise<EventResponseFront[]> {
     return request<EventResponseFront[]>(`/api/students/${studentId}/rsvps`);
 }
+
 export async function searchStudentEvents(
     studentId: number,
     filters: EventSearchFilters,
@@ -294,4 +302,21 @@ export async function updateStudentProfile(
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({display_name: displayName, interest_ids: interestIds}),
     });
+}
+
+
+// ---------------------------------------------------------------- onboarding
+
+// POST /api/students/{id}/onboarding: save the picks from onboarding
+export function sendOnboarding(studentId: number, picked: UserPicked) {
+    return request<OnboardingSaved>(`/api/students/${studentId}/onboarding`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(picked),
+    });
+}
+
+// GET /api/students/{id}/onboarding: load the student's interests, grouped by category
+export function getOnboarding(studentId: number) {
+    return request<UserPicked>(`/api/students/${studentId}/onboarding`);
 }

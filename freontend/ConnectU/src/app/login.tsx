@@ -1,38 +1,92 @@
 import {useEffect, useState} from "react";
 import {SafeAreaView} from "react-native-safe-area-context";
-import {KeyboardTypeOptions, Pressable, Text, TextInput, View} from "react-native";
+import {KeyboardTypeOptions, Modal, Pressable, Text, TextInput, View} from "react-native";
 import {Feather} from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import {useTheme} from "@/hooks/use-theme";
 import {rem} from "@constants/rem";
 import {DiscoverSectionHeader} from "@/component/DiscoverSectionHeader";
+import {Toggle} from "@/component/Toggle";
 import Onboarding, {OnboardingResult} from "@/component/Onboarding";
 import {useLogInContext} from "@/context/useLogInContext";
 import {router} from "expo-router";
 
 
+// ---------------------------------------------------------------- roles
+
+type Role = "student" | "organizer" | "administrator";
+
+const ROLES: {key: Role; label: string; enabled: boolean}[] = [
+    {key: "student", label: "Student", enabled: true},
+    {key: "organizer", label: "Organizer", enabled: false},          // not built yet
+    {key: "administrator", label: "Administrator", enabled: false},  // not built yet
+];
+
 const TOWSON = "@students.towson.edu";
+
+// Basic shape check for the secondary email: something@something.something (any domain)
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 
 // ---------------------------------------------------------------- sign-up form data
 
 interface SignUpForm {
+    role: Role;
     firstName: string;
     lastName: string;
     email: string;
+    secondaryEmail: string;
+    isOrganizer: boolean;
+    organization: string;
     studentId: string;
     password: string;
 }
 
 const EMPTY_FORM: SignUpForm = {
+    role: "student",
     firstName: "",
     lastName: "",
     email: "",
+    secondaryEmail: "",
+    isOrganizer: false,
+    organization: "",
     studentId: "",
     password: "",
 };
 
 // update one field: update("firstName", "Brandon")
 type UpdateForm = <K extends keyof SignUpForm>(key: K, value: SignUpForm[K]) => void;
+
+
+// ---------------------------------------------------------------- role pill
+
+interface RolePillProps {
+    label: string;
+    selected: boolean;
+    enabled: boolean;
+    onPress: () => void;
+}
+
+function RolePill({label, selected, enabled, onPress}: RolePillProps) {
+    return (
+        <Pressable
+            onPress={onPress}
+            disabled={!enabled}
+            accessibilityRole="button"
+            accessibilityState={{selected, disabled: !enabled}}
+            className={`flex-1 items-center justify-center rounded-full border py-3 ${
+                selected ? "border-accent bg-accent hover:opacity-90" : "border-control"
+            } ${enabled ? "" : "opacity-40"}`}
+        >
+            <Text
+                className={`text-button font-sans-semibold ${selected ? "text-onAccent" : "text-baseFont"}`}
+                numberOfLines={1}
+            >
+                {label}
+            </Text>
+        </Pressable>
+    );
+}
 
 
 // ---------------------------------------------------------------- labeled input
@@ -169,6 +223,15 @@ function CreateAccountStepOne({form, update, onNext, onBack}: StepOneProps) {
             setError("Use your @students.towson.edu email");
             return;
         }
+        const secondary = form.secondaryEmail.trim().toLowerCase();
+        if (secondary && !EMAIL_PATTERN.test(secondary)) {
+            setError("Secondary email doesn't look valid");
+            return;
+        }
+        if (secondary && secondary === form.email.trim().toLowerCase()) {
+            setError("Secondary email must be different from your university email");
+            return;
+        }
         setError(null);
         onNext();
     };
@@ -181,8 +244,24 @@ function CreateAccountStepOne({form, update, onNext, onBack}: StepOneProps) {
             <StepIndicator step={1} total={2}/>
 
             <Text className="text-body font-sans text-baseFont opacity-70">
-                Use your university email.
+                Use your university email. Your role decides what you can do.
             </Text>
+
+            {/* Role */}
+            <View className="gap-3">
+                <Text className="text-body font-sans-bold text-baseFont">Role</Text>
+                <View className="flex-row gap-3">
+                    {ROLES.map(r => (
+                        <RolePill
+                            key={r.key}
+                            label={r.label}
+                            selected={form.role === r.key}
+                            enabled={r.enabled}
+                            onPress={() => update("role", r.key)}
+                        />
+                    ))}
+                </View>
+            </View>
 
             {/* Name */}
             <View className="w-full flex-row gap-3">
@@ -213,6 +292,14 @@ function CreateAccountStepOne({form, update, onNext, onBack}: StepOneProps) {
                 placeholder="name@students.towson.edu"
                 keyboardType="email-address"
             />
+            <Field
+                label="Secondary email (optional)"
+                value={form.secondaryEmail}
+                onChangeText={v => update("secondaryEmail", v)}
+                placeholder="firstname.lastname@gmail.com"
+                keyboardType="email-address"
+            />
+
             <ErrorText message={error}/>
 
             <Pressable
@@ -240,6 +327,10 @@ function CreateAccountStepTwo({form, update, onBack, onNext}: StepTwoProps) {
     const [error, setError] = useState<string | null>(null);
 
     const next = () => {
+        if (form.isOrganizer && !form.organization.trim()) {
+            setError("Enter your student organization");
+            return;
+        }
         if (form.password.length < 6) {
             setError("Password must be at least 6 characters");
             return;
@@ -258,6 +349,30 @@ function CreateAccountStepTwo({form, update, onBack, onNext}: StepTwoProps) {
             <Text className="text-body font-sans text-baseFont opacity-70">
                 Signing up as {form.firstName} {form.lastName} · {form.email}
             </Text>
+
+            {/* Organizer toggle */}
+            <View className="flex-row items-center gap-3">
+                <View className="flex-1">
+                    <Text className="text-body font-sans-bold text-baseFont">I also organize events</Text>
+                    <Text className="text-body font-sans text-baseFont opacity-70">
+                        For a student organization. Adds the Organizer role to your account.
+                    </Text>
+                </View>
+                <Toggle
+                    initialValue={form.isOrganizer}
+                    onValueChange={v => update("isOrganizer", v)}
+                />
+            </View>
+
+            {form.isOrganizer && (
+                <Field
+                    label="Student organization"
+                    value={form.organization}
+                    onChangeText={v => update("organization", v)}
+                    placeholder="e.g., CyberSecurity Club"
+                    autoCapitalize="words"
+                />
+            )}
 
             <Field
                 label="Student ID (optional)"
@@ -299,68 +414,70 @@ function CreateAccountStepTwo({form, update, onBack, onNext}: StepTwoProps) {
 
 // ---------------------------------------------------------------- CONFIRM EMAIL (after onboarding)
 
-interface ConfirmEmailProps {
+// ---------------------------------------------------------------- CONFIRM EMAIL pop-up (after onboarding)
+
+interface ConfirmEmailModalProps {
+    visible: boolean;
     email: string;
-    onContinue: () => Promise<void>;   // logs in; throws if email isn't confirmed yet
-    onBackToLogin: () => void;
+    onConfirm: () => Promise<void>;     // logs in; throws if email isn't confirmed yet
 }
 
-function ConfirmEmailPanel({email, onContinue, onBackToLogin}: ConfirmEmailProps) {
+function ConfirmEmailModal({visible, email, onConfirm}: ConfirmEmailModalProps) {
     const {colors} = useTheme();
     const [error, setError] = useState<string | null>(null);
     const [checking, setChecking] = useState(false);
 
-    const go = async () => {
+    const ok = async () => {
         if (checking) return;
         setError(null);
         setChecking(true);
         try {
-            await onContinue();      // on success isAuthenticated flips → redirect to /discover
+            await onConfirm();          // success → isAuthenticated → /discover
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Could not log in");
+            setError(e instanceof Error ? e.message : "Your account isn't confirmed yet");
         } finally {
             setChecking(false);
         }
     };
 
     return (
-        <Card>
-            <Feather name="mail" size={rem(2.5)} color={colors.accent}/>
-            <DiscoverSectionHeader text="Confirm your email" textSize="xxl"/>
-
-            <Text className="text-body font-sans text-baseFont">
-                We sent a confirmation link to{" "}
-                <Text className="font-sans-bold">{email}</Text>.
-                Open it to confirm your account, then come back and tap Go to Discover.
-            </Text>
-            <Text className="text-body font-sans text-baseFont opacity-70">
-                Don't see it? Check your spam or junk folder.
-            </Text>
-
-            <ErrorText message={error}/>
-
-            <Pressable
-                onPress={go}
-                disabled={checking}
-                accessibilityRole="button"
-                className={`items-center justify-center rounded-full bg-accent py-4 hover:opacity-90 active:opacity-80 ${
-                    checking ? "opacity-60" : ""
-                }`}
+        <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {}}>
+            <View
+                className="flex-1 items-center justify-center px-6"
+                style={{backgroundColor: "rgba(0,0,0,0.6)"}}
             >
-                <Text className="text-button font-sans-bold text-onAccent">
-                    {checking ? "Checking..." : "Go to Discover"}
-                </Text>
-            </Pressable>
+                <View style={{width: "100%", maxWidth: rem(28), backgroundColor: colors.surface, borderRadius: rem(1.5)}}>
+                    <Card>
+                        <Feather name="mail" size={rem(2.5)} color={colors.accent}/>
+                        <DiscoverSectionHeader text="Check your email" textSize="xxl"/>
 
-            <Text className="text-body font-sans text-baseFont">
-                <Text
-                    onPress={onBackToLogin}
-                    className="font-sans-bold text-accent underline hover:opacity-70"
-                >
-                    Back to login
-                </Text>
-            </Text>
-        </Card>
+                        <Text className="text-body font-sans text-baseFont">
+                            We sent a confirmation link to{" "}
+                            <Text className="font-sans-bold">{email}</Text>.
+                            Confirm it to set up your account, then tap OK.
+                        </Text>
+                        <Text className="text-body font-sans text-baseFont opacity-70">
+                            Don't see it? Check your spam or junk folder.
+                        </Text>
+
+                        <ErrorText message={error}/>
+
+                        <Pressable
+                            onPress={ok}
+                            disabled={checking}
+                            accessibilityRole="button"
+                            className={`items-center justify-center rounded-full bg-accent py-4 hover:opacity-90 active:opacity-80 ${
+                                checking ? "opacity-60" : ""
+                            }`}
+                        >
+                            <Text className="text-button font-sans-bold text-onAccent">
+                                {checking ? "Checking..." : "OK"}
+                            </Text>
+                        </Pressable>
+                    </Card>
+                </View>
+            </View>
+        </Modal>
     );
 }
 
@@ -445,6 +562,15 @@ function LoginPanel({
                         {loggingIn ? "Logging in..." : "Log in"}
                     </Text>
                 </Pressable>
+
+                <Pressable
+                    accessibilityRole="button"
+                    className="items-center justify-center rounded-full border border-control py-4 hover:bg-control active:opacity-80"
+                >
+                    <Text className="text-button font-sans-semibold text-baseFont">
+                        Sign in with university SSO
+                    </Text>
+                </Pressable>
             </View>
 
             {/* Footer link */}
@@ -464,7 +590,7 @@ function LoginPanel({
 
 // ---------------------------------------------------------------- screen
 
-type Screen = "login" | "signup-1" | "signup-2" | "onboarding" | "confirm";
+type Screen = "login" | "signup-1" | "signup-2" | "onboarding";
 
 export default function Login() {
     const {colors} = useTheme();
@@ -483,8 +609,8 @@ export default function Login() {
     const [form, setForm] = useState<SignUpForm>(EMPTY_FORM);
     const update: UpdateForm = (key, value) => setForm(f => ({...f, [key]: value}));
 
-    // onboarding answers: also sent with the sign-up, so the backend can set starting interests
-    const [onboarding, setOnboarding] = useState<OnboardingResult | null>(null);
+    // onboarding answers: kept here, sent to the backend once the account is confirmed (next step)
+    const [showConfirm, setShowConfirm] = useState(false);
 
     useEffect(() => {
         if (isAuthenticated) {
@@ -513,10 +639,10 @@ export default function Login() {
     };
 
     // Last onboarding step → create the Supabase account. Throws → Onboarding shows the error.
-    const onFinishOnboarding = async (result: OnboardingResult) => {
-        await signUp(form, result);
-        setOnboarding(result);
-        setScreen("confirm");
+    // Last onboarding step → create the Supabase account, then show the pop-up
+    const onFinishOnboarding = async (_result: OnboardingResult) => {
+        await signUp(form);          // throws → Onboarding shows the error
+        setShowConfirm(true);
     };
 
     // "Go to Discover" on the confirm screen → log in with what they just typed.
@@ -543,6 +669,11 @@ export default function Login() {
                     firstName={form.firstName.trim()}
                     onFinish={onFinishOnboarding}
                     onExit={() => setScreen("signup-2")}
+                />
+                <ConfirmEmailModal
+                    visible={showConfirm}
+                    email={form.email.trim().toLowerCase()}
+                    onConfirm={onConfirmedContinue}
                 />
             </SafeAreaView>
         );
@@ -602,14 +733,6 @@ export default function Login() {
                         update={update}
                         onBack={() => setScreen("signup-1")}
                         onNext={() => setScreen("onboarding")}
-                    />
-                )}
-
-                {screen === "confirm" && (
-                    <ConfirmEmailPanel
-                        email={form.email.trim().toLowerCase()}
-                        onContinue={onConfirmedContinue}
-                        onBackToLogin={backToLogin}
                     />
                 )}
             </View>
