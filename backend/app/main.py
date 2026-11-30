@@ -50,6 +50,7 @@ app.include_router(engagement_router)
 app.include_router(students_router)
 app.include_router(auth_router)
 app.include_router(profiles_router)
+app.include_router(onboarding_router)
 
 
 @app.get("/")
