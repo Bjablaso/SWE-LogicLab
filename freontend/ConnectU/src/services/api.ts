@@ -1,6 +1,6 @@
 import {Event, EventSearchFilters} from "@/insterface/eventInterface";
 import {supabase} from "@/services/supabase";
-
+import {UserPicked} from "@/insterface/onboardingInterface";
 
 interface InterestSetUp {
     interest_id: number,
@@ -39,6 +39,10 @@ export interface LoginRequest {
 // ---------------------------------------------------------------- response types
 
 // GET /api/auth/me: the logged-in user, as our backend knows them
+export interface OnboardingSaved {
+    student_id: number;
+    added_interest_ids: number[];
+}
 export interface MeResponse {
     user_id: number;
     student_id: number;
@@ -243,4 +247,11 @@ export async function searchStudentEvents(
 ): Promise<EventSearchResponse> {
     const events = await getEvents(filters.q, undefined, studentId);   // GET /api/events?search=...&student_id=...
     return {events, searched_at: new Date().toISOString()};          // wrap to the shape the context expects
+}
+
+export function sendOnboarding(studentId: number, picked: UserPicked) {
+    return request<OnboardingSaved>(`/api/students/${studentId}/onboarding`, {
+        method: "POST",
+        body: JSON.stringify(picked),
+    });
 }
