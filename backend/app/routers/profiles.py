@@ -20,15 +20,18 @@ router = APIRouter(prefix="/api/students", tags=["Student Profile"])
 def get_interests(
     session: Session = Depends(get_session),
 ) -> list[InterestResponse]:
-    interests = session.exec(
-        select(Interest).order_by(Interest.interest_name)
+    rows = session.exec(
+        select(Interest, Category.category_name)
+        .join(Category, Category.category_id == Interest.category_id)
+        .order_by(Interest.interest_name)
     ).all()
     return [
         InterestResponse(
             interest_id=interest.interest_id,
             name=interest.interest_name,
+            category=category_name,
         )
-        for interest in interests
+        for interest, category_name in rows
         if interest.interest_id is not None
     ]
 
@@ -63,8 +66,9 @@ def get_profile(
             detail="Account profile is incomplete",
         )
 
-    interests = session.exec(
-        select(Interest)
+    rows = session.exec(
+        select(Interest, Category.category_name)
+        .join(Category, Category.category_id == Interest.category_id)
         .join(
             StudentInterest,
             StudentInterest.interest_id == Interest.interest_id,
@@ -78,12 +82,14 @@ def get_profile(
         user_id=user.user_id,
         email=user.email,
         display_name=user.display_name,
+        role=user.role,
         interests=[
             InterestResponse(
                 interest_id=interest.interest_id,
                 name=interest.interest_name,
+                category=category_name,
             )
-            for interest in interests
+            for interest, category_name in rows
             if interest.interest_id is not None
         ],
     )

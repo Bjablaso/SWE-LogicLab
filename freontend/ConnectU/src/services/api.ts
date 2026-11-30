@@ -3,21 +3,23 @@ import {Event, EventSearchFilters} from "@/insterface/eventInterface";
 import {supabase} from "@/services/supabase";
 
 
-interface InterestSetUp {
+export interface InterestSetUp {
     interest_id: number,
     name: string,
+    category: string,        // e.g. "Technology"; the chips are grouped by it
 }
 
 // class InterestResponse(BaseModel):
 // interest_id: int
 // name: str
-interface ProfileCreationResponse {
+export interface ProfileCreationResponse {
     student_id: number,
     user_id: number, //need to be string
     email: string,
     display_name: string,
+    role: string,
     university: string,
-    // interests: InterestSetUp[],
+    interests: InterestSetUp[],
 }
 
 export interface LoginRequest {
@@ -267,6 +269,29 @@ export async function getCategories(): Promise<string[]> {
 }
 
 export async function getInterests(): Promise<string[]> {
-    const interests = await request<{ interest_id: number; name: string }[]>("/api/students/interests/all");
+    const interests = await getAllInterests();
     return interests.map(interest => interest.name);
+}
+
+// ---------------------------------------------------------------- profile (Account page)
+
+export async function getAllInterests(): Promise<InterestSetUp[]> {
+    return request<InterestSetUp[]>("/api/students/interests/all");
+}
+
+export async function getStudentProfile(studentId: number): Promise<ProfileCreationResponse> {
+    return request<ProfileCreationResponse>(`/api/students/${studentId}/profile`);
+}
+
+// Replaces the student's name and the whole list of interests
+export async function updateStudentProfile(
+    studentId: number,
+    displayName: string,
+    interestIds: number[],
+): Promise<ProfileCreationResponse> {
+    return request<ProfileCreationResponse>(`/api/students/${studentId}/profile`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({display_name: displayName, interest_ids: interestIds}),
+    });
 }
