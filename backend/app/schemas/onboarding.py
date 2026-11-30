@@ -15,3 +15,8 @@ class OnboardingIn(BaseModel):
 class OnboardingOut(BaseModel):
     student_id: int
     added_interest_ids: List[int]
+
+
+class OnboardingRead(BaseModel):
+    userID: int
+    interest: List[UserInterestIn]

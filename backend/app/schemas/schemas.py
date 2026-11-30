@@ -1,7 +1,9 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 
 from pydantic import BaseModel, ConfigDict
+
+from app.schemas.onboarding import UserInterestIn
 
 
 class EventResponseFront(BaseModel):
@@ -96,3 +98,7 @@ class OperationResponse(BaseModel):
     message: str
     student_id: Optional[int] = None
     event_id: Optional[int] = None
+
+class OnboardingRead(BaseModel):
+    userID: int
+    interest: List[UserInterestIn]

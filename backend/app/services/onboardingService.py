@@ -84,3 +84,19 @@ def save_student_interests(session: Session, student_id: int, picks: List[UserIn
     except Exception:
         session.rollback()        # nothing half-saved
         raise
+
+def get_student_interests(session: Session, student_id: int) -> List[dict]:
+    """Every interest the student has, grouped by category: [{category, interests: [...]}]"""
+    rows = session.exec(
+        select(Category.category_name, Interest.interest_name)
+        .select_from(StudentInterest)
+        .join(Interest, Interest.interest_id == StudentInterest.interest_id)
+        .join(Category, Category.category_id == Interest.category_id)
+        .where(StudentInterest.student_id == student_id)
+    ).all()
+
+    grouped: dict[str, List[str]] = {}
+    for category_name, interest_name in rows:
+        grouped.setdefault(category_name, []).append(interest_name)
+
+    return [{"category": c, "interests": names} for c, names in grouped.items()]
