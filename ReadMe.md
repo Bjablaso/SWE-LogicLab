@@ -140,17 +140,17 @@ the first deploy.
    `freontend/ConnectU` (Bash/Zsh) with this setting:
 
    ```env
-   EXPO_PUBLIC_API_URL=https://campus-connect-api-rbtm.onrender.com
+   EXPO_PUBLIC_API_URL=https://swe-logiclab-demo.onrender.com
    ```
 
    If the file does not exist, create it from the frontend folder:
 
    ```powershell
-   Set-Content .env "EXPO_PUBLIC_API_URL=https://campus-connect-api-rbtm.onrender.com"
+   Set-Content .env "EXPO_PUBLIC_API_URL=https://swe-logiclab-demo.onrender.com"
    ```
 
    ```bash
-   printf '%s\n' 'EXPO_PUBLIC_API_URL=https://campus-connect-api-rbtm.onrender.com' > .env
+   printf '%s\n' 'EXPO_PUBLIC_API_URL=https://swe-logiclab-demo.onrender.com' > .env
    ```
 
 6. Start the web application:
@@ -175,3 +175,19 @@ the first deploy.
 
 > **Note:** The backend is hosted on Render's free tier. The first request may
 > take several seconds if the service has been inactive.
+
+## Troubleshooting
+
+### Windows PowerShell blocks npm commands
+
+PowerShell may block `npm.ps1` because of the system's script execution policy.
+This is a PowerShell configuration issue, not an application or Node.js error.
+You can use the Windows command wrapper without changing the execution policy:
+
+```powershell
+npm.cmd --version
+npm.cmd install
+npm.cmd run web
+```
+
+Alternatively, run the usual `npm` commands in Command Prompt (CMD).
