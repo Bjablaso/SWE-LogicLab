@@ -1,7 +1,7 @@
 import {LoginContext} from "@/context/LogInContext";
 import {useEffect, useState} from "react";
 import type {Session} from "@supabase/supabase-js";
-import {SignUpDetails} from "@/insterface/loginInterface";
+import {SignUpAnswers, SignUpDetails} from "@/insterface/loginInterface";
 import {supabase} from "@/services/supabase";
 import {
     signInWithSupabase,
@@ -35,10 +35,10 @@ export const LoginContextProvider = ({children}: LogInContextProps) => {
         return () => listener.subscription.unsubscribe();
     }, []);
 
-    async function signUpHandler(details: SignUpDetails) {
+    async function signUpHandler(details: SignUpDetails, answers?: SignUpAnswers) {
         // Creates the account in Supabase and sends the confirmation email.
         // No session yet: the user confirms the email, then logs in.
-        await signUpWithSupabase(details);
+        await signUpWithSupabase(details, answers);
     }
 
     async function loginHandler(email: string, password: string) {

@@ -1,13 +1,13 @@
 // @ts-ignore
 import {supabase} from "@/services/supabase";
-import {SignUpDetails} from "@/insterface/loginInterface";
+import {SignUpAnswers, SignUpDetails} from "@/insterface/loginInterface";
 
 const ALLOWED_DOMAINS = ["@students.towson.edu", "@towson.edu"];
 
 // Basic shape check: something@something.something (any domain)
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export async function signUpWithSupabase(details: SignUpDetails): Promise<void> {
+export async function signUpWithSupabase(details: SignUpDetails, answers?: SignUpAnswers): Promise<void> {
     const email = details.email.trim().toLowerCase();
     const secondaryEmail = details.secondaryEmail.trim().toLowerCase();
 
@@ -37,6 +37,13 @@ export async function signUpWithSupabase(details: SignUpDetails): Promise<void> 
                 student_id: details.studentId.trim() || null,
                 wants_organizer: details.isOrganizer,
                 organization: details.isOrganizer ? details.organization.trim() : null,
+                // read by the backend when it creates the student (starting interests)
+                onboarding: answers ? {
+                    departments: answers.departments,
+                    interests: answers.interests,
+                    format: answers.format,
+                    free_times: answers.freeTimes,
+                } : null,
             },
         },
     });

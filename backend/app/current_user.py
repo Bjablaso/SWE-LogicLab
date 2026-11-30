@@ -14,6 +14,7 @@ from sqlmodel import Session, select
 
 from app.database import get_session
 from app.models import Student, User
+from app.services.onboarding import save_onboarding_interests
 
 load_dotenv()
 
@@ -100,6 +101,9 @@ def get_current_user(
     session.add(user)
     session.flush()                               # assigns user.user_id
     session.add(Student(user_id=user.user_id))
+    session.flush()                               # the student row must exist before its interests
+    # Sign-up answers (sent with the Supabase sign-up) become the starting interests
+    save_onboarding_interests(session, user.user_id, meta.get("onboarding"))
     session.commit()
     session.refresh(user)
     return user

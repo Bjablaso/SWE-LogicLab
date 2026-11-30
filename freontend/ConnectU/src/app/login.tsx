@@ -607,7 +607,7 @@ export default function Login() {
     const [form, setForm] = useState<SignUpForm>(EMPTY_FORM);
     const update: UpdateForm = (key, value) => setForm(f => ({...f, [key]: value}));
 
-    // onboarding answers: kept here, sent to the backend once the account is confirmed (next step)
+    // onboarding answers: also sent with the sign-up, so the backend can set starting interests
     const [onboarding, setOnboarding] = useState<OnboardingResult | null>(null);
 
     useEffect(() => {
@@ -638,7 +638,7 @@ export default function Login() {
 
     // Last onboarding step → create the Supabase account. Throws → Onboarding shows the error.
     const onFinishOnboarding = async (result: OnboardingResult) => {
-        await signUp(form);
+        await signUp(form, result);
         setOnboarding(result);
         setScreen("confirm");
     };
