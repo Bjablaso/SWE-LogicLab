@@ -33,7 +33,7 @@ MIN_AI_TIMEOUT_SECONDS = 10.0     # the Gemini API rejects shorter deadlines
 AI_TIMEOUT_SECONDS = max(
     MIN_AI_TIMEOUT_SECONDS, float(os.getenv("AI_TIMEOUT_SECONDS", "10"))
 )
-AI_MODEL = os.getenv("AI_MODEL", "gemma-4-26b-a4b-it")
+AI_MODEL = os.getenv("AI_MODEL", "gemini-3.1-flash-lite")
 DESCRIPTION_CHARS = 300           # event text sent to the model, to keep replies fast
 REASON_CHARS = 120
 TEXT_MATCH_BONUS = 10.0           # added when the event text names one of the interests
