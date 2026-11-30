@@ -87,9 +87,7 @@ def test_every_onboarding_option_is_mapped_to_real_interests(session):
     labels = set(re.findall(r'\{label: "([^"]+)", icon:', source))
     departments_block = source.split("const DEPARTMENTS")[1].split("].map")[0]
     departments = set(re.findall(r'"([^"]+)"', departments_block))
-    assert labels == set(LABEL_INTERESTS) | {
-        "Weekday mornings", "Weekday afternoons", "Weekday evenings", "Weekends",
-    }
+    assert labels == set(LABEL_INTERESTS)
     assert departments == set(DEPARTMENT_INTERESTS)
 
     # Every mapped name exists in the interests table
