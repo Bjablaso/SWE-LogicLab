@@ -188,7 +188,7 @@ export const EventContextProvider = ({children}: EventContextProps) => {
         return upcoming.sort((a, b) => {
             const aKey = `${a.eventDate} ${a.startTime}`;
             const bKey = `${b.eventDate} ${b.startTime}`;
-            return filt === "Descending"
+            return filt === "Ascending"
                 ? aKey.localeCompare(bKey)      // today → future
                 : bKey.localeCompare(aKey);     // future → today
         });

@@ -341,9 +341,10 @@ export const EventListView = ({eventState, isLoadDetailScreen}: EventListViewPro
     // Feed: the backend already filtered to upcoming and ordered state.events.
     // Recommended row follows the backend's ranking (best first).
     const byId = new Map(state.events.map(e => [e.eventId, e]));
-    const recommendedEvents = (state.recommendedIds ?? [])
+    const rankedPicks = (state.recommendedIds ?? [])
         .map(id => byId.get(id))
         .filter((e): e is Event => e !== undefined);
+    const recommendedEvents = sortEvents(rankedPicks, filters.sortBy, filters.ascending);
     const upcomingEvents = sortEvents(
         state.events.filter(event => !event.isRecommended), filters.sortBy, filters.ascending,
     );
