@@ -1,24 +1,54 @@
+import Constants from "expo-constants";
 import {Event, EventSearchFilters} from "@/insterface/eventInterface";
+import {supabase} from "@/services/supabase";
 
 
+export interface InterestSetUp {
+    interest_id: number,
+    name: string,
+    category: string,        // e.g. "Technology"; the chips are grouped by it
+}
 
-// export interface Event {
-//     eventId: number,
-//     title: string,
-//     description: string,
-//     category: string,
-//     eventDate: string,
-//     startTime: string,
-//     endTime: string,
-//     format: string,
-//     location: string,
-//     imageUrl: string,
-//     capacity: number,
-//     spotsLeft: number,
-//     isSaved: boolean, // front end only
-//     isRsvpd: boolean, // front end only
-//     isRecommended: boolean //
-// }
+// class InterestResponse(BaseModel):
+// interest_id: int
+// name: str
+export interface ProfileCreationResponse {
+    student_id: number,
+    user_id: number, //need to be string
+    email: string,
+    display_name: string,
+    role: string,
+    university: string,
+    interests: InterestSetUp[],
+}
+
+export interface LoginRequest {
+
+}
+
+// class LoginRequest(BaseModel):
+// email: EmailStr
+// password: str
+
+// class StudentProfileResponse(BaseModel):
+// student_id: int
+// user_id: int
+// email: str
+// display_name: str
+// university: str = "Towson University"
+// interests: list[InterestResponse]
+
+
+// ---------------------------------------------------------------- response types
+
+// GET /api/auth/me: the logged-in user, as our backend knows them
+export interface MeResponse {
+    user_id: number;
+    student_id: number;
+    email: string;
+    display_name: string;
+    role: string;
+}
 
 export interface EventResponseFront {
     event_id: number;
@@ -34,6 +64,9 @@ export interface EventResponseFront {
     is_rsvpd: boolean;
     is_recommended: boolean | null;  // null when not ranked (search / get_events)
     photo_url: string | null
+    reason?: string | null;          // why an AI pick was chosen; only on recommended events
+    published_at?: string | null;    // when the event was published, for the "Published date" sort
+    last_viewed_at?: string | null;  // when this student last opened it, for "Recently viewed"
 }
 
 export interface StudentFeedSyncResponse {
@@ -52,14 +85,47 @@ export interface EventSearchResponse {
     searched_at: string;          // freshness only, NOT a sync cursor
 }
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
+// EXPO_PUBLIC_API_URL=auto (or empty in development) means "the laptop running Expo, port 8000",
+// so the address keeps working when the laptop's Wi-Fi IP changes
+const DEV_BACKEND_PORT = 8000;
+
+function devBackendUrl(): string | undefined {
+    const expoHost = Constants.expoConfig?.hostUri?.split(":")[0];
+    const webHost = typeof window !== "undefined" ? window.location?.hostname : undefined;
+    const host = expoHost || webHost;
+    return host ? `http://${host}:${DEV_BACKEND_PORT}` : undefined;
+}
+
+function resolveApiUrl(): string | undefined {
+    const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+    if (configured === "auto") {
+        return devBackendUrl();
+    }
+    if (configured) {
+        return configured.replace(/\/+$/, "");
+    }
+    return __DEV__ ? devBackendUrl() : undefined;   // release builds need a real URL
+}
+
+const API_URL = resolveApiUrl();
 
 if (!API_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
 }
 
+// Every function below goes through this: it adds the logged-in user's token
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_URL}${path}`, init);
+    // The logged-in user's Supabase access token (Supabase refreshes it automatically)
+    const {data} = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+
+    const response = await fetch(`${API_URL}${path}`, {
+        ...init,
+        headers: {
+            ...(init?.headers ?? {}),
+            ...(token ? {Authorization: `Bearer ${token}`} : {}),
+        },
+    });
 
     if (!response.ok) {
         const body = await response.text();
@@ -83,6 +149,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
     return (await response.json()) as T;
 }
+
+
+// ---------------------------------------------------------------- auth (bridge)
+
+// GET /api/auth/me
+// Called once after login: tells the app which student this token belongs to.
+// The backend also creates the users/students rows on the very first call.
+export async function getMe(): Promise<MeResponse> {
+    return request<MeResponse>("/api/auth/me");
+}
+
+
+// ---------------------------------------------------------------- events
 
 export async function getEvents(
     search?: string,
@@ -118,12 +197,15 @@ export async function getEvent(
 
     return request<EventResponseFront>(`/api/events/${eventId}?${params.toString()}`);
 }
+
+
+// ---------------------------------------------------------------- student
+
 // get student feed
 export async function getStudentFeed(
     studentId: number,
     since?: string,
 ): Promise<StudentFeedSyncResponse> {
-    console.log("API_URL =", API_URL);
     const query = since ? `?since=${encodeURIComponent(since)}` : "";
     return request<StudentFeedSyncResponse>(`/api/students/${studentId}/feed${query}`);
 }
@@ -163,27 +245,53 @@ export async function cancelRSVP(studentId: number, eventId: number): Promise<Ev
 export async function getRSVPs(studentId: number): Promise<EventResponseFront[]> {
     return request<EventResponseFront[]>(`/api/students/${studentId}/rsvps`);
 }
-// export async function searchStudentEvents(
-//     studentId: number,
-//     filters: EventSearchFilters,
-// ): Promise<EventSearchResponse> {
-//     const params = new URLSearchParams();
-//     if (filters.q) params.append("q", filters.q);
-//     if (filters.category) params.append("category", filters.category);
-//     if (filters.location) params.append("location", filters.location);
-//     if (filters.startAfter) params.append("start_after", filters.startAfter.toISOString());
-//     if (filters.startBefore) params.append("start_before", filters.startBefore.toISOString());
-//
-//     const query = params.toString();
-//     return request<EventSearchResponse>(
-//         `/api/students/${studentId}/events/search${query ? `?${query}` : ""}`,
-//     );
-// }
 export async function searchStudentEvents(
     studentId: number,
     filters: EventSearchFilters,
 ): Promise<EventSearchResponse> {
-    const events = await getEvents(filters.q, undefined, studentId);   // GET /api/events?search=...&student_id=...
-    return { events, searched_at: new Date().toISOString() };          // wrap to the shape the context expects
+    const params = new URLSearchParams();
+    if (filters.q) params.append("q", filters.q);
+    if (filters.category) params.append("category", filters.category);
+    if (filters.location) params.append("location", filters.location);
+    if (filters.interest) params.append("interest", filters.interest);
+    if (filters.startAfter) params.append("start_after", filters.startAfter.toISOString());
+    if (filters.startBefore) params.append("start_before", filters.startBefore.toISOString());
+
+    const query = params.toString();
+    return request<EventSearchResponse>(
+        `/api/students/${studentId}/events/search${query ? `?${query}` : ""}`,
+    );
 }
 
+// Names for the filter dropdowns, so the app never hardcodes them
+export async function getCategories(): Promise<string[]> {
+    return request<string[]>("/api/students/categories/all");
+}
+
+export async function getInterests(): Promise<string[]> {
+    const interests = await getAllInterests();
+    return interests.map(interest => interest.name);
+}
+
+// ---------------------------------------------------------------- profile (Account page)
+
+export async function getAllInterests(): Promise<InterestSetUp[]> {
+    return request<InterestSetUp[]>("/api/students/interests/all");
+}
+
+export async function getStudentProfile(studentId: number): Promise<ProfileCreationResponse> {
+    return request<ProfileCreationResponse>(`/api/students/${studentId}/profile`);
+}
+
+// Replaces the student's name and the whole list of interests
+export async function updateStudentProfile(
+    studentId: number,
+    displayName: string,
+    interestIds: number[],
+): Promise<ProfileCreationResponse> {
+    return request<ProfileCreationResponse>(`/api/students/${studentId}/profile`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({display_name: displayName, interest_ids: interestIds}),
+    });
+}

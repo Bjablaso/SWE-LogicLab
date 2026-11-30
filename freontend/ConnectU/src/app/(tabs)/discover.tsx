@@ -40,7 +40,7 @@ const BottomContainer = () =>{
         eventID: 0,
         isClick: false
     });
-    const {state} = useEventContext()
+    const {state, actionError, clearActionError} = useEventContext()
 
     useFocusEffect(
         useCallback(() => {
@@ -66,6 +66,16 @@ const BottomContainer = () =>{
     return (
         <View
             className="flex-1 pt-2 px-4 ">
+            {/* A save or RSVP that failed; tap to dismiss */}
+            {actionError && (
+                <TouchableOpacity
+                    onPress={clearActionError}
+                    className="mb-2 flex-row items-center justify-between rounded-2xl bg-warningBg px-4 py-3"
+                >
+                    <Text className="flex-1 text-base text-warningText">{actionError}</Text>
+                    <Feather name="x" size={16} className="text-warningText"/>
+                </TouchableOpacity>
+            )}
             {!seeDetails.isClick && (
                 <EventListView
                     eventState={state}

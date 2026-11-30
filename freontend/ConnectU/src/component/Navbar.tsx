@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import {View, Text, Pressable, StyleSheet, Platform} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter, usePathname, type Href } from "expo-router";
 import AntDesign from "@expo/vector-icons/AntDesign";
@@ -22,31 +22,26 @@ type Tab = {
 // href must match your file names exactly (capital letters)
 const TABS: Tab[] = [
     {
-        href: "/Discover",
+        href: "/discover",
         label: "Discover",
         icon: (c) => <AntDesign name="compass" size={24} color={c} />,
     },
     {
-        href: "/Saved",
+        href: "/saved",
         label: "Saved",
         icon: (c) => <MaterialIcons name="bookmark-outline" size={24} color={c} />,
     },
     {
-        href: "/Attending",
+        href: "/attending",
         label: "Attending",
         icon: (c) => <FontAwesome6 name="calendar-check" size={22} color={c} />,
     },
     {
-        href: "/Account",
+        href: "/account",
         label: "Account",
         icon: (c) => <Ionicons name="person-outline" size={24} color={c} />,
     },
 ];
-// interface NavbarProps {
-//     backgroundColor: string;
-//     fontBaseColor: string;
-//
-// }
 
 export function Navbar() {
     const insets = useSafeAreaInsets();
@@ -79,23 +74,20 @@ export function Navbar() {
             ]}
         >
             {TABS.map((tab) => {
-                const focused = pathname.toLowerCase() === tab.href.toLowerCase();
+                const path = "/" + tab.href.replace(/^\//, "").toLowerCase();   // always "/discover", "/saved", ...
+                const focused = pathname.toLowerCase() === path;
 
-                //const color = focused ? "#000" : "#999";
                 const color = focused
                     ? colors.accent
                     : colors.baseFont;
 
-
-
-
-                // @ts-ignore
                 return (
                     <Pressable
                         key={tab.href}
                         style={styles.item}
                         onPress={() => {
-                            if (!focused) router.navigate(tab.href as Href);
+                            if (Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur();   // let go of focus before the screen hides
+                            router.navigate(tab.href as Href);
                         }}
                         accessibilityRole="button"
                         accessibilityState={focused ? { selected: true } : {}}

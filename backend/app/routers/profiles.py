@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from app.database import get_session
-from app.models import Interest, Student, StudentInterest, User
+from app.models import Category, Interest, Student, StudentInterest, User
+from app.services.scoring import STARTING_SCORE, clear_picks
 from app.schemas.account import (
     InterestResponse,
     StudentProfileResponse,
@@ -19,17 +20,27 @@ router = APIRouter(prefix="/api/students", tags=["Student Profile"])
 def get_interests(
     session: Session = Depends(get_session),
 ) -> list[InterestResponse]:
-    interests = session.exec(
-        select(Interest).order_by(Interest.interest_name)
+    rows = session.exec(
+        select(Interest, Category.category_name)
+        .join(Category, Category.category_id == Interest.category_id)
+        .order_by(Interest.interest_name)
     ).all()
     return [
         InterestResponse(
             interest_id=interest.interest_id,
             name=interest.interest_name,
+            category=category_name,
         )
-        for interest in interests
+        for interest, category_name in rows
         if interest.interest_id is not None
     ]
+
+
+# Category names for the app's filter list, so it never hardcodes them
+@router.get("/categories/all", response_model=list[str])
+def get_categories(session: Session = Depends(get_session)) -> list[str]:
+    statement = select(Category.category_name).order_by(Category.category_name)
+    return list(session.exec(statement).all())
 
 
 def get_profile(
@@ -55,8 +66,9 @@ def get_profile(
             detail="Account profile is incomplete",
         )
 
-    interests = session.exec(
-        select(Interest)
+    rows = session.exec(
+        select(Interest, Category.category_name)
+        .join(Category, Category.category_id == Interest.category_id)
         .join(
             StudentInterest,
             StudentInterest.interest_id == Interest.interest_id,
@@ -70,12 +82,14 @@ def get_profile(
         user_id=user.user_id,
         email=user.email,
         display_name=user.display_name,
+        role=user.role,
         interests=[
             InterestResponse(
                 interest_id=interest.interest_id,
                 name=interest.interest_name,
+                category=category_name,
             )
-            for interest in interests
+            for interest, category_name in rows
             if interest.interest_id is not None
         ],
     )
@@ -150,8 +164,10 @@ def update_student_profile(
             StudentInterest(
                 student_id=student_id,
                 interest_id=interest_id,
+                score=STARTING_SCORE,
             )
         )
 
+    clear_picks(session, student_id)
     session.commit()
     return get_profile(session, student_id)

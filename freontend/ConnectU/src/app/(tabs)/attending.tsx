@@ -27,13 +27,9 @@ const AttendingHeader = ({filterDirection, onToggleDirection}: AttendingHeaderPr
 
             <Text className="mt-5 text-xs font-bold text-muted">Sort by</Text>
             <View className="mt-2 flex-row gap-3">
-                <TouchableOpacity
-                    onPress={() => {}}
-                    className="flex-1 flex-row items-center justify-between rounded-xl border border-control px-4 py-3"
-                >
+                <View className="flex-1 rounded-xl border border-control px-4 py-3">
                     <Text className="text-baseFont">Event date</Text>
-                    <Feather name="chevron-down" size={18} color="#9E9A90"/>
-                </TouchableOpacity>
+                </View>
                 <TouchableOpacity
                     onPress={onToggleDirection}
                     className="flex-row items-center gap-1 rounded-xl border border-control px-4 py-3"
@@ -119,7 +115,7 @@ export default function Attending() {
 
     const [isViewable, setViewable] = useState(false);
     const [eventID, setEventID] = useState<number>(0);
-    const [filterDirection, setFilterDirection] = useState<filterBy>("None");
+    const [filterDirection, setFilterDirection] = useState<filterBy>("Ascending");
 
     // Every time this tab comes into focus: reset the view, and pull the latest
     // RSVPs from the backend (picks up changes made on another device)
@@ -127,7 +123,7 @@ export default function Attending() {
         useCallback(() => {
             setViewable(false);
             setEventID(0);
-            setFilterDirection("None");
+            setFilterDirection("Ascending");
             refreshMyEvents();
         }, [])
     );
@@ -155,15 +151,15 @@ export default function Attending() {
                     />
 
                     {/* Error from a failed action (e.g. cancel RSVP); tap to dismiss */}
-                    {/*{actionError && (*/}
-                    {/*    <TouchableOpacity*/}
-                    {/*        onPress={clearActionError}*/}
-                    {/*        className="mt-4 flex-row items-center justify-between rounded-2xl bg-warningBg px-4 py-3"*/}
-                    {/*    >*/}
-                    {/*        <Text className="flex-1 font-sans text-body text-warningText">{actionError}</Text>*/}
-                    {/*        <Feather name="x" size={16} color={colors.warningText}/>*/}
-                    {/*    </TouchableOpacity>*/}
-                    {/*)}*/}
+                    {actionError && (
+                        <TouchableOpacity
+                            onPress={clearActionError}
+                            className="mt-4 flex-row items-center justify-between rounded-2xl bg-warningBg px-4 py-3"
+                        >
+                            <Text className="flex-1 text-base text-warningText">{actionError}</Text>
+                            <Feather name="x" size={16} className="text-warningText"/>
+                        </TouchableOpacity>
+                    )}
                     {/* only the list scrolls: one row per event */}
                     <ScrollView className="mt-6 flex-1" contentContainerClassName="gap-4 pb-10">
                         {rsvpEvents.map(event => (

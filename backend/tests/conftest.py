@@ -54,6 +54,12 @@ def client(session):
     app.dependency_overrides.clear()
 
 
+@pytest.fixture(autouse=True)
+def no_real_ai_key(monkeypatch):
+    """Tests never call the real model, even when a key is in .env."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+
 def titles(response):
     """Event titles from a list response."""
     return [item["title"] for item in response.json()]

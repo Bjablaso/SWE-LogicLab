@@ -1,6 +1,13 @@
 from pydantic import BaseModel, EmailStr, Field
 
 
+class ProfileCreation(BaseModel):
+    user_id: int
+    fist_name: str
+    last_name: str
+    email: str
+    role: str
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     display_name: str = Field(min_length=1, max_length=100)
@@ -28,6 +35,7 @@ class LogoutResponse(BaseModel):
 class InterestResponse(BaseModel):
     interest_id: int
     name: str
+    category: str      # e.g. "Technology"; the app groups the interest chips by it
 
 
 class StudentProfileResponse(BaseModel):
@@ -35,6 +43,7 @@ class StudentProfileResponse(BaseModel):
     user_id: int
     email: str
     display_name: str
+    role: str
     university: str = "Towson University"
     interests: list[InterestResponse]
 
