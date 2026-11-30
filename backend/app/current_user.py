@@ -10,10 +10,15 @@ import os
 import jwt
 from dotenv import load_dotenv
 from fastapi import Depends, Header, HTTPException, status
+from jwt import PyJWKClient
 from sqlmodel import Session, select
 
 from app.database import get_session
 from app.models import Student, User
+import ssl
+import certifi
+import uuid
+
 
 load_dotenv()
 
@@ -24,7 +29,10 @@ if not SUPABASE_URL:
 ISSUER = f"{SUPABASE_URL}/auth/v1"
 
 # Supabase's public keys (your project signs tokens with ES256)
-_jwks_client = jwt.PyJWKClient(f"{ISSUER}/.well-known/jwks.json")
+_jwks_client = PyJWKClient(
+    f"{ISSUER}/.well-known/jwks.json",
+    ssl_context=ssl.create_default_context(cafile=certifi.where()),
+)
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -48,7 +56,10 @@ def verify_token(token: str) -> dict:
         )
     except jwt.ExpiredSignatureError:
         raise _unauthorized("Session expired, log in again")
-    except jwt.PyJWTError:
+    except jwt.PyJWTError as e:
+        print("TOKEN ERROR:", type(e).__name__, e)                 # debug
+        print("TOKEN HEADER:", jwt.get_unverified_header(token))   # debug
+        print("ISSUER EXPECTED:", ISSUER)                          # debug
         raise _unauthorized("Invalid token")
 
 
@@ -63,7 +74,7 @@ def get_current_user(
 
     # 2. Verify it and read who it is
     claims = verify_token(token)
-    auth_id = claims["sub"]                       # Supabase user ID
+    auth_id = uuid.UUID(claims["sub"])                     # Supabase user ID
     email = (claims.get("email") or "").lower()
 
     # 3. Find the matching user in our table
