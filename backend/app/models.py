@@ -2,12 +2,13 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from sqlmodel import Field, SQLModel
+import uuid
 
 class User(SQLModel, table=True):
     __tablename__ = "users"
 
     user_id: Optional[int] = Field(default=None, primary_key=True)
-    auth_id: Optional[str] = Field(default=None, unique=True, index=True)   # ← add this: Supabase user ID
+    auth_id: Optional[uuid.UUID] = Field(default=None, unique=True, index=True)   # Supabase user ID
     email: Optional[str] = Field(
         default=None,
         max_length=255,
@@ -20,7 +21,6 @@ class User(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
     )
-
 
 class Student(SQLModel, table=True):
     __tablename__ = "students"
