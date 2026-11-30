@@ -45,6 +45,12 @@ CREATE TABLE IF NOT EXISTS events (
     status VARCHAR NOT NULL DEFAULT 'active'
 );
 
+-- Columns added after the first release; ALTER keeps existing databases in step.
+ALTER TABLE events
+    ADD COLUMN IF NOT EXISTS photo_url TEXT,
+    ADD COLUMN IF NOT EXISTS source VARCHAR DEFAULT 'LogicLab',
+    ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
+
 CREATE TABLE IF NOT EXISTS event_interests (
     event_id INTEGER NOT NULL REFERENCES events (event_id),
     interest_id INTEGER NOT NULL REFERENCES interests (interest_id),
@@ -71,6 +77,7 @@ CREATE TABLE IF NOT EXISTS recommendations (
     event_id INTEGER NOT NULL REFERENCES events (event_id),
     relevance_score DOUBLE PRECISION NOT NULL,
     generated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reason VARCHAR,
     PRIMARY KEY (student_id, event_id)
 );
 
@@ -89,3 +96,44 @@ CREATE TABLE IF NOT EXISTS rsvps (
     attended BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Reference data the app needs in every database (filter lists, interest tagging).
+-- Safe to run twice: rows that already exist are skipped.
+INSERT INTO categories (category_name)
+VALUES
+    ('Technology'), ('Career'), ('Sports'), ('Arts'), ('Academic'), ('Wellness'),
+    ('Student Life')
+ON CONFLICT (category_name) DO NOTHING;
+
+INSERT INTO interests (category_id, interest_name)
+SELECT categories.category_id, sample.interest_name
+FROM (
+    VALUES
+        ('Technology', 'Cybersecurity'),
+        ('Technology', 'Cloud'),
+        ('Career', 'Career'),
+        ('Sports', 'Sports'),
+        ('Technology', 'AI'),
+        ('Technology', 'Programming'),
+        ('Career', 'Networking'),
+        ('Career', 'Internship'),
+        ('Sports', 'Fitness'),
+        ('Arts', 'Music'),
+        ('Arts', 'Theatre'),
+        ('Arts', 'Dance'),
+        ('Arts', 'Film'),
+        ('Arts', 'Art'),
+        ('Academic', 'Research'),
+        ('Academic', 'Lecture'),
+        ('Academic', 'Study Abroad'),
+        ('Academic', 'Tutoring'),
+        ('Sports', 'Basketball'),
+        ('Sports', 'Football'),
+        ('Sports', 'Soccer'),
+        ('Wellness', 'Mental Health'),
+        ('Wellness', 'Yoga'),
+        ('Student Life', 'Volunteering'),
+        ('Student Life', 'Club')
+) AS sample(category_name, interest_name)
+JOIN categories ON categories.category_name = sample.category_name
+ON CONFLICT (interest_name) DO NOTHING;
