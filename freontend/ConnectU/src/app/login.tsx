@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import {SafeAreaView} from "react-native-safe-area-context";
-import {KeyboardTypeOptions, Pressable, Text, TextInput, View} from "react-native";
+import {KeyboardTypeOptions, Modal, Pressable, Text, TextInput, View} from "react-native";
 import {Feather} from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import {useTheme} from "@/hooks/use-theme";
@@ -414,68 +414,68 @@ function CreateAccountStepTwo({form, update, onBack, onNext}: StepTwoProps) {
 
 // ---------------------------------------------------------------- CONFIRM EMAIL (after onboarding)
 
-interface ConfirmEmailProps {
+// ---------------------------------------------------------------- CONFIRM EMAIL pop-up (after onboarding)
+
+interface ConfirmEmailModalProps {
+    visible: boolean;
     email: string;
-    onContinue: () => Promise<void>;   // logs in; throws if email isn't confirmed yet
-    onBackToLogin: () => void;
+    onConfirm: () => Promise<void>;     // logs in; throws if email isn't confirmed yet
 }
 
-function ConfirmEmailPanel({email, onContinue, onBackToLogin}: ConfirmEmailProps) {
+function ConfirmEmailModal({visible, email, onConfirm}: ConfirmEmailModalProps) {
     const {colors} = useTheme();
     const [error, setError] = useState<string | null>(null);
     const [checking, setChecking] = useState(false);
 
-    const go = async () => {
+    const ok = async () => {
         if (checking) return;
         setError(null);
         setChecking(true);
         try {
-            await onContinue();      // on success isAuthenticated flips → redirect to /discover
+            await onConfirm();          // success → isAuthenticated → /discover
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Could not log in");
+            setError(e instanceof Error ? e.message : "Your account isn't confirmed yet");
         } finally {
             setChecking(false);
         }
     };
 
     return (
-        <Card>
-            <Feather name="mail" size={rem(2.5)} color={colors.accent}/>
-            <DiscoverSectionHeader text="Confirm your email" textSize="xxl"/>
-
-            <Text className="text-body font-sans text-baseFont">
-                We sent a confirmation link to{" "}
-                <Text className="font-sans-bold">{email}</Text>.
-                Open it to confirm your account, then come back and tap Go to Discover.
-            </Text>
-            <Text className="text-body font-sans text-baseFont opacity-70">
-                Don't see it? Check your spam or junk folder.
-            </Text>
-
-            <ErrorText message={error}/>
-
-            <Pressable
-                onPress={go}
-                disabled={checking}
-                accessibilityRole="button"
-                className={`items-center justify-center rounded-full bg-accent py-4 hover:opacity-90 active:opacity-80 ${
-                    checking ? "opacity-60" : ""
-                }`}
+        <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {}}>
+            <View
+                className="flex-1 items-center justify-center px-6"
+                style={{backgroundColor: "rgba(0,0,0,0.6)"}}
             >
-                <Text className="text-button font-sans-bold text-onAccent">
-                    {checking ? "Checking..." : "Go to Discover"}
-                </Text>
-            </Pressable>
+                <Card>
+                    <Feather name="mail" size={rem(2.5)} color={colors.accent}/>
+                    <DiscoverSectionHeader text="Check your email" textSize="xxl"/>
 
-            <Text className="text-body font-sans text-baseFont">
-                <Text
-                    onPress={onBackToLogin}
-                    className="font-sans-bold text-accent underline hover:opacity-70"
-                >
-                    Back to login
-                </Text>
-            </Text>
-        </Card>
+                    <Text className="text-body font-sans text-baseFont">
+                        We sent a confirmation link to{" "}
+                        <Text className="font-sans-bold">{email}</Text>.
+                        Confirm it to set up your account, then tap OK.
+                    </Text>
+                    <Text className="text-body font-sans text-baseFont opacity-70">
+                        Don't see it? Check your spam or junk folder.
+                    </Text>
+
+                    <ErrorText message={error}/>
+
+                    <Pressable
+                        onPress={ok}
+                        disabled={checking}
+                        accessibilityRole="button"
+                        className={`items-center justify-center rounded-full bg-accent py-4 hover:opacity-90 active:opacity-80 ${
+                            checking ? "opacity-60" : ""
+                        }`}
+                    >
+                        <Text className="text-button font-sans-bold text-onAccent">
+                            {checking ? "Checking..." : "OK"}
+                        </Text>
+                    </Pressable>
+                </Card>
+            </View>
+        </Modal>
     );
 }
 
@@ -588,7 +588,7 @@ function LoginPanel({
 
 // ---------------------------------------------------------------- screen
 
-type Screen = "login" | "signup-1" | "signup-2" | "onboarding" | "confirm";
+type Screen = "login" | "signup-1" | "signup-2" | "onboarding";
 
 export default function Login() {
     const {colors} = useTheme();
@@ -608,7 +608,7 @@ export default function Login() {
     const update: UpdateForm = (key, value) => setForm(f => ({...f, [key]: value}));
 
     // onboarding answers: kept here, sent to the backend once the account is confirmed (next step)
-    const [onboarding, setOnboarding] = useState<OnboardingResult | null>(null);
+    const [showConfirm, setShowConfirm] = useState(false);
 
     useEffect(() => {
         if (isAuthenticated) {
@@ -637,10 +637,10 @@ export default function Login() {
     };
 
     // Last onboarding step → create the Supabase account. Throws → Onboarding shows the error.
-    const onFinishOnboarding = async (result: OnboardingResult) => {
-        await signUp(form);
-        setOnboarding(result);
-        setScreen("confirm");
+    // Last onboarding step → create the Supabase account, then show the pop-up
+    const onFinishOnboarding = async (_result: OnboardingResult) => {
+        await signUp(form);          // throws → Onboarding shows the error
+        setShowConfirm(true);
     };
 
     // "Go to Discover" on the confirm screen → log in with what they just typed.
@@ -667,6 +667,11 @@ export default function Login() {
                     firstName={form.firstName.trim()}
                     onFinish={onFinishOnboarding}
                     onExit={() => setScreen("signup-2")}
+                />
+                <ConfirmEmailModal
+                    visible={showConfirm}
+                    email={form.email.trim().toLowerCase()}
+                    onConfirm={onConfirmedContinue}
                 />
             </SafeAreaView>
         );
@@ -726,14 +731,6 @@ export default function Login() {
                         update={update}
                         onBack={() => setScreen("signup-1")}
                         onNext={() => setScreen("onboarding")}
-                    />
-                )}
-
-                {screen === "confirm" && (
-                    <ConfirmEmailPanel
-                        email={form.email.trim().toLowerCase()}
-                        onContinue={onConfirmedContinue}
-                        onBackToLogin={backToLogin}
                     />
                 )}
             </View>
