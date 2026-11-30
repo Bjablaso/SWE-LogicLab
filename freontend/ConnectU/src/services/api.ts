@@ -252,6 +252,7 @@ export async function searchStudentEvents(
 export function sendOnboarding(studentId: number, picked: UserPicked) {
     return request<OnboardingSaved>(`/api/students/${studentId}/onboarding`, {
         method: "POST",
+        headers: {"Content-Type": "application/json"},
         body: JSON.stringify(picked),
     });
 }
