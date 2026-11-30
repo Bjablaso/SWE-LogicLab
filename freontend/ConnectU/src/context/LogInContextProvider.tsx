@@ -9,7 +9,7 @@ import {
     signUpWithSupabase,
 } from "@/services/authService";
 import {initialOnboarding, onboardingReducer} from "@/reducers/onboardingReducer";
-import {getMe, sendOnboarding} from "@/services/api";
+import {getMe, getOnboarding, sendOnboarding} from "@/services/api";
 import {clearOnboarding, loadOnboarding} from "@/services/InterestStore";
 
 interface LogInContextProps {
@@ -19,7 +19,7 @@ interface LogInContextProps {
 export const LoginContextProvider = ({children}: LogInContextProps) => {
     // The Supabase user session: null = logged out
     const [session, setSession] = useState<Session | null>(null);
-    const [onboardingState, dispatch] = useReducer(onboardingReducer, initialOnboarding)
+    const [onboardingState, dispatch] = useReducer(onboardingReducer, initialOnboarding);
 
     // True until we know whether a saved session exists (avoids flashing the login screen)
     const [isLoading, setIsLoading] = useState(true);
@@ -39,21 +39,35 @@ export const LoginContextProvider = ({children}: LogInContextProps) => {
         return () => listener.subscription.unsubscribe();
     }, []);
 
-    // After login: send saved onboarding picks to the backend, then clear them
+    // After login: send any unsent picks from storage, then load the student's interests into the reducer
     useEffect(() => {
         if (!session) return;
         let cancelled = false;
 
         (async () => {
             try {
-                const me = await getMe();                    // who's logged in
-                const saved = await loadOnboarding();        // picks from onboarding (or null)
-                if (cancelled || !saved || saved.interest.length === 0) return;
+                const me = await getMe();
+                if (cancelled) return;
+                dispatch({type: "ADD_USER_ID", payload: {user_id: me.student_id}});
 
-                await sendOnboarding(me.student_id, {...saved, userID: me.student_id});
-                await clearOnboarding();                     // only after a successful send
+                // 1. Storage first: picks saved during onboarding that never reached the backend
+                const saved = await loadOnboarding();
+                if (saved && saved.interest.length > 0) {
+                    try {
+                        await sendOnboarding(me.student_id, {...saved, userID: me.student_id});
+                        await clearOnboarding();
+                    } catch (e) {
+                        console.warn("Could not send onboarding, using stored picks:", e);
+                        if (!cancelled) dispatch({type: "RETRIEVE_ONBOARDING", payload: saved});
+                        return;
+                    }
+                }
+
+                // 2. Backend: what's actually saved for this student
+                const fromBackend = await getOnboarding(me.student_id);
+                if (!cancelled) dispatch({type: "RETRIEVE_ONBOARDING", payload: fromBackend});
             } catch (e) {
-                console.warn("Could not send onboarding:", e);  // stays saved, retried next login
+                console.warn("Could not load interests:", e);
             }
         })();
 
@@ -74,6 +88,7 @@ export const LoginContextProvider = ({children}: LogInContextProps) => {
     }
 
     async function logoutHandler() {
+        // Clears the saved session -> onAuthStateChange sets session to null
         await signOutWithSupabase();
         dispatch({type: "RETRIEVE_ONBOARDING", payload: initialOnboarding});   // clear the last user's picks
     }
@@ -88,7 +103,7 @@ export const LoginContextProvider = ({children}: LogInContextProps) => {
                 logout: logoutHandler,
                 signUp: signUpHandler,
                 dispatch,
-                onboardingState: onboardingState
+                onboardingState,
             }}
         >
             {children}

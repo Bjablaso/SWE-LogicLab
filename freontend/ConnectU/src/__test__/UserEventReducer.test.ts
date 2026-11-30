@@ -2,6 +2,18 @@ import {
     userEvent,
     userEventReducer
 } from "@/reducers/UserEventReducer";
+import {EventStore} from "@/insterface/eventInterface";
+
+// The app starts with no events (they come from the backend), so the tests bring their own
+const sampleState: EventStore = {
+    ...userEvent,
+    events: [{
+        eventId: 101, title: "Sample event", description: "", category: "Arts",
+        eventDate: "2026-12-01", startTime: "10:00", endTime: "11:00", format: "in_person",
+        location: "TBA", capacity: 0, spotsLeft: 0,
+        isSaved: false, isRsvpd: false, isRecommended: false,
+    }],
+};
 
 
 describe("UserEventReducer - Save Event", () => {
@@ -23,7 +35,7 @@ describe("UserEventReducer - Save Event", () => {
 
         // ACT
         const updatedState = userEventReducer(
-            userEvent,
+            sampleState,
             {
                 type: "SAVED",
                 payload: {
@@ -60,7 +72,7 @@ describe("UserEventReducer - Save Event", () => {
 
         // ACT
         const updatedState = userEventReducer(
-            userEvent,
+            sampleState,
             {
                 type: "SAVED",
                 payload: {

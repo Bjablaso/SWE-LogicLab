@@ -25,11 +25,13 @@ from app.services.student_feed import (
     _active_rsvp_counts,
     _category_names,
     _rsvp_ids,
+    _viewed_times,
     _saved_ids,
     _to_feed_event,
     _upcoming_clause,
     wrap_single_event,
 )
+from app.services.scoring import apply_event_action
 
 router = APIRouter(prefix="/api/students", tags=["Student Engagement"])
 
@@ -70,7 +72,8 @@ def _wrap_list(session: Session, student_id: int, events: list[Event]) -> list[d
     rsvp_counts = _active_rsvp_counts(session, [e.event_id for e in events])
     saved = _saved_ids(session, student_id)
     rsvpd = _rsvp_ids(session, student_id)
-    return [_to_feed_event(e, categories, rsvp_counts, saved, rsvpd) for e in events]
+    viewed = _viewed_times(session, student_id)
+    return [_to_feed_event(e, categories, rsvp_counts, saved, rsvpd, viewed=viewed) for e in events]
 
 
 # ---------------------------------------------------------------- saved events
@@ -90,6 +93,7 @@ def save_event(
 
     if session.get(SavedEvent, (student_id, event_id)) is None:
         session.add(SavedEvent(student_id=student_id, event_id=event_id))
+        apply_event_action(session, student_id, event_id, "save")
         session.commit()
 
     return wrap_single_event(session, event, student_id)
@@ -111,6 +115,7 @@ def unsave_event(
     saved_event = session.get(SavedEvent, (student_id, event_id))
     if saved_event is not None:
         session.delete(saved_event)
+        apply_event_action(session, student_id, event_id, "unsave")
         session.commit()
 
     return wrap_single_event(session, event, student_id)
@@ -181,6 +186,7 @@ def create_rsvp(
     if saved_event is not None:
         session.delete(saved_event)
 
+    apply_event_action(session, student_id, event_id, "rsvp")
     session.commit()
     return wrap_single_event(session, event, student_id)
 
@@ -202,6 +208,7 @@ def cancel_rsvp(
     if active is not None:
         active.status = "cancelled"
         session.add(active)
+        apply_event_action(session, student_id, event_id, "cancel")
         session.commit()
 
     return wrap_single_event(session, event, student_id)

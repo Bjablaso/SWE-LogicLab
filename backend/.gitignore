@@ -1,1 +1,9 @@
 .env
+.env.local
+
+# Local Python setup, caches and test output
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/

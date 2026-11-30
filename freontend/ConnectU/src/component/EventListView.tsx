@@ -21,6 +21,7 @@ import {useTheme} from "@/hooks/use-theme";
 import {FilterPanel} from "@/component/FilterPanel";
 import {IS_WEB} from "react-native-reanimated/src/common";
 import {InlineFilterBar} from "@/component/InlineFilterBar";
+import {sortEvents, useEventFilters} from "@/hooks/useEventFilters";
 import {useLocalSearchParams, useRouter} from "expo-router";
 // import {InlineFilterBar} from "@/component/InlineFilterBar";
 
@@ -45,12 +46,14 @@ const EventGrid = ({events, onSelectEvent}: EventGridProps) => {
     const isWeb = Platform.OS === "web";
     const MAX_COLUMNS = 4;
 
+    // How many MIN_CARD_WIDTH cards fit in the space we have (web only)
     const fits = isWeb && width > 0
         ? Math.max(1, Math.floor((width + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP)))
         : 1;
 
     const columns = Math.max(1, Math.min(fits, events.length, MAX_COLUMNS));
 
+    // Split the space evenly; floor avoids rounding pushing the last card to a new row
     const cardWidth = columns === 1
         ? "100%"
         : Math.floor((width - GRID_GAP * (columns - 1)) / columns);
@@ -80,6 +83,7 @@ const EventGrid = ({events, onSelectEvent}: EventGridProps) => {
                     onLayout={e => onCardLayout(e.nativeEvent.layout.height)}
                     onPress={() => onSelectEvent(event.eventId)}
                 >
+                    {/* `hovered` exists on web only; on mobile it's always undefined */}
                     {(state: any) => (
                         <EventCard
                             event={event}
@@ -97,30 +101,26 @@ const EventGrid = ({events, onSelectEvent}: EventGridProps) => {
 
 const Search = ({onOpenFilters}: SearchProps) => {
     const {colors} = useTheme();
-    const {searchEvents, clearSearch, lastSearch} = useEventContext();
+    const {lastSearch} = useEventContext();
+    const {search} = useEventFilters();             // keeps the chosen filters with the text
 
     // Refill from the last search, so text survives opening a detail and coming back
     const [text, setText] = useState(lastSearch?.q ?? "");
 
     function submit() {
-        const q = text.trim();
-        if (q) {
-            searchEvents({q});
-        } else {
-            clearSearch();
-        }
+        search(text.trim());
     }
 
     function onChange(value: string) {
         setText(value);
         if (value.trim() === "") {
-            clearSearch();                      // box emptied → back to the feed
+            search(undefined);                  // box emptied → filters only, or back to the feed
         }
     }
 
     function clear() {
         setText("");
-        clearSearch();
+        search(undefined);
     }
 
     return (
@@ -271,6 +271,7 @@ const SearchResults = ({results, isSearching, error, query, onSelectEvent}: Sear
     if (error) {
         return (
             <View className="w-full h-[87%] items-center pt-10">
+                {IS_WEB && <View className="w-full pb-6"><InlineFilterBar/></View>}
                 <Text className="text-base text-red-500">{error}</Text>
             </View>
         );
@@ -279,7 +280,9 @@ const SearchResults = ({results, isSearching, error, query, onSelectEvent}: Sear
     if (results.length === 0) {
         // UC-3 alternate path
         return (
-            <View className="w-full h-[87%] items-center pt-10 gap-2">
+            <View className="w-full h-[87%] items-center gap-2">
+                {/* web: keep the filter bar so filters can be changed or cleared */}
+                {IS_WEB && <View className="w-full pb-8"><InlineFilterBar/></View>}
                 <Feather name="search" size={32} color={colors.baseFont}/>
                 <Text className="text-lg font-bold text-baseFont">No results found</Text>
                 {query ? <Text className="text-sm text-muted">Nothing matches "{query}"</Text> : null}
@@ -295,7 +298,11 @@ const SearchResults = ({results, isSearching, error, query, onSelectEvent}: Sear
                 showsHorizontalScrollIndicator={false}
                 showsVerticalScrollIndicator={false}
             >
-
+                {/*<DiscoverSectionHeader*/}
+                {/*    text={`${results.length} ${results.length === 1 ? "result" : "results"}${query ? ` for "${query}"` : ""}`}*/}
+                {/*    textSize="xxl"*/}
+                {/*/>*/}
+                {IS_WEB && <InlineFilterBar/>}
                 <EventGrid events={results} onSelectEvent={onSelectEvent}/>
 
             </ScrollView>
@@ -317,6 +324,7 @@ export const EventListView = ({eventState, isLoadDetailScreen}: EventListViewPro
     const [filtersOpen, setFiltersOpen] = useState(false);
 
     const {searchResults, isSearching, searchError, lastSearch} = useEventContext();
+    const {filters} = useEventFilters();
     const state = eventState;
 
     // ADDED: keep the URL in sync with the search ---------------------------
@@ -336,10 +344,13 @@ export const EventListView = ({eventState, isLoadDetailScreen}: EventListViewPro
     // Feed: the backend already filtered to upcoming and ordered state.events.
     // Recommended row follows the backend's ranking (best first).
     const byId = new Map(state.events.map(e => [e.eventId, e]));
-    const recommendedEvents = (state.recommendedIds ?? [])
+    const rankedPicks = (state.recommendedIds ?? [])
         .map(id => byId.get(id))
         .filter((e): e is Event => e !== undefined);
-    const upcomingEvents = state.events.filter(event => !event.isRecommended);
+    const recommendedEvents = sortEvents(rankedPicks, filters.sortBy, filters.ascending);
+    const upcomingEvents = sortEvents(
+        state.events.filter(event => !event.isRecommended), filters.sortBy, filters.ascending,
+    );
 
     // Tapping any card (feed or search) opens EventDetail in Discover
     const openDetails = (eventId: number) => isLoadDetailScreen(true, eventId);
@@ -357,7 +368,7 @@ export const EventListView = ({eventState, isLoadDetailScreen}: EventListViewPro
 
             {showSearch ? (
                 <SearchResults
-                    results={searchResults}
+                    results={sortEvents(searchResults, filters.sortBy, filters.ascending)}
                     isSearching={isSearching}
                     error={searchError}
                     query={lastSearch?.q}

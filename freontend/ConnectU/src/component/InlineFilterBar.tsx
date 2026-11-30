@@ -3,7 +3,8 @@ import {Pressable, Text, View} from "react-native";
 import {Feather} from "@expo/vector-icons";
 import {useTheme} from "@/hooks/use-theme";
 import {ICON, rem} from "@constants/rem";
-import {DEFAULT_FILTERS, FilterValues, OPTIONS} from "@/component/FilterPanel";
+import {FilterValues} from "@/component/FilterPanel";
+import {useEventFilters} from "@/hooks/useEventFilters";
 
 //TODO : IMPLEMENT FULL LATER :   JUST STYLISH RIGHT NOW
 // Fields that are dropdowns (everything except the ascending/descending toggle)
@@ -81,9 +82,14 @@ export function InlineFilterBar() {
     const {colors} = useTheme();
     const iconInline = rem(ICON.inline);
 
-    const [filters, setFilters] = useState<FilterValues>(DEFAULT_FILTERS);   // not connected yet
-    const set = <K extends keyof FilterValues>(key: K, value: FilterValues[K]) =>
-        setFilters(f => ({...f, [key]: value}));
+    const {filters, setFilters, options, applyFilters, clearFilters: resetFilters} = useEventFilters();
+    // The web bar has no Done button, so a category or interest change searches right away
+    // (sorting happens in the app, so it needs no new search)
+    const set = <K extends keyof FilterValues>(key: K, value: FilterValues[K]) => {
+        const next = {...filters, [key]: value};
+        setFilters(next);
+        if (key === "category" || key === "interest") applyFilters(next);
+    };
 
     // Only one dropdown open at a time: null = all closed
     const [openField, setOpenField] = useState<DropdownKey | null>(null);
@@ -91,14 +97,14 @@ export function InlineFilterBar() {
     // Everything a Dropdown needs for one field
     const dropdownProps = (key: DropdownKey) => ({
         value: filters[key],
-        options: OPTIONS[key],
+        options: options[key],
         open: openField === key,
         onToggle: () => setOpenField(current => (current === key ? null : key)),
         onChange: (v: string) => set(key, v),
     });
 
     function clearFilters() {
-        setFilters(DEFAULT_FILTERS);
+        resetFilters();
         setOpenField(null);
     }
 
@@ -110,9 +116,7 @@ export function InlineFilterBar() {
             <View className="z-20 flex-row flex-wrap gap-4">
                 <Dropdown label="Category" {...dropdownProps("category")}/>
                 <Dropdown label="Interest" {...dropdownProps("interest")}/>
-                <Dropdown label="Department" {...dropdownProps("department")}/>
-                <Dropdown label="Organizer" {...dropdownProps("organizer")}/>
-                <Dropdown label="Venue" {...dropdownProps("venue")}/>
+                {/* Department, Organizer, Venue: hidden until the backend has that data */}
             </View>
 
             {/* Row 2: sort by, order, clear (lined up with the columns above) */}

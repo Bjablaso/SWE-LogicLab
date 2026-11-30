@@ -41,6 +41,6 @@ def test_t5_category_not_a_number_returns_422(client):
 
 def test_t6_recommendations_unknown_student_returns_404(client):
     """T6: getRecommendations(U3): student does not exist."""
-    r = client.get("/api/students/9999/recommendations")
+    r = client.get("/api/students/9999/feed")
     assert r.status_code == 404
     assert r.json()["detail"] == "Student not found"

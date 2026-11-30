@@ -25,12 +25,16 @@ export function toEvent(raw: EventResponseFront): Event {
         endTime: end.time,
         format: "in_person",                // not in the API yet
         location: raw.location ?? "TBA",
+       // imageUrl: "",                        // not in the API yet
         capacity: raw.capacity ?? 0,
         spotsLeft: raw.spots_left ?? 0,
         isSaved: raw.is_saved,
         isRsvpd: raw.is_rsvpd,
         isRecommended: raw.is_recommended ?? false,
-        photo_url: raw.photo_url ?? ""
+        photo_url: raw.photo_url ?? "",
+        reason: raw.reason ?? undefined,
+        publishedAt: raw.published_at ?? undefined,
+        lastViewedAt: raw.last_viewed_at ?? undefined,
     };
 }
 

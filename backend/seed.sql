@@ -13,7 +13,9 @@ VALUES (1)
 ON CONFLICT (user_id) DO NOTHING;
 
 INSERT INTO categories (category_name)
-VALUES ('Technology'), ('Career'), ('Sports')
+VALUES
+    ('Technology'), ('Career'), ('Sports'), ('Arts'), ('Academic'), ('Wellness'),
+    ('Student Life')
 ON CONFLICT (category_name) DO NOTHING;
 
 INSERT INTO interests (category_id, interest_name)
@@ -23,7 +25,28 @@ FROM (
         ('Technology', 'Cybersecurity'),
         ('Technology', 'Cloud'),
         ('Career', 'Career'),
-        ('Sports', 'Sports')
+        ('Sports', 'Sports'),
+        ('Technology', 'AI'),
+        ('Technology', 'Programming'),
+        ('Career', 'Networking'),
+        ('Career', 'Internship'),
+        ('Sports', 'Fitness'),
+        ('Arts', 'Music'),
+        ('Arts', 'Theatre'),
+        ('Arts', 'Dance'),
+        ('Arts', 'Film'),
+        ('Arts', 'Art'),
+        ('Academic', 'Research'),
+        ('Academic', 'Lecture'),
+        ('Academic', 'Study Abroad'),
+        ('Academic', 'Tutoring'),
+        ('Sports', 'Basketball'),
+        ('Sports', 'Football'),
+        ('Sports', 'Soccer'),
+        ('Wellness', 'Mental Health'),
+        ('Wellness', 'Yoga'),
+        ('Student Life', 'Volunteering'),
+        ('Student Life', 'Club')
 ) AS sample(category_name, interest_name)
 JOIN categories ON categories.category_name = sample.category_name
 ON CONFLICT (interest_name) DO NOTHING;

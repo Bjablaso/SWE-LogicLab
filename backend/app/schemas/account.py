@@ -35,6 +35,7 @@ class LogoutResponse(BaseModel):
 class InterestResponse(BaseModel):
     interest_id: int
     name: str
+    category: str      # e.g. "Technology"; the app groups the interest chips by it
 
 
 class StudentProfileResponse(BaseModel):
@@ -42,6 +43,7 @@ class StudentProfileResponse(BaseModel):
     user_id: int
     email: str
     display_name: str
+    role: str
     university: str = "Towson University"
     interests: list[InterestResponse]
 

@@ -17,7 +17,10 @@ class EventResponseFront(BaseModel):
     is_saved: bool
     is_rsvpd: bool
     is_recommended: Optional[bool] = None
+    reason: Optional[str] = None     # why it was picked; set only for recommended events
     photo_url: Optional[str] = None
+    published_at: Optional[datetime] = None    # when the event was published, for sorting
+    last_viewed_at: Optional[datetime] = None  # when this student last opened it, for sorting
 
 
 class StudentFeedSyncResponse(BaseModel):

@@ -19,14 +19,16 @@ import ssl
 import certifi
 import uuid
 
+from app.services.onboarding import save_onboarding_interests
 
 load_dotenv()
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
-if not SUPABASE_URL:
-    raise RuntimeError("SUPABASE_URL is not configured")
-
 ISSUER = f"{SUPABASE_URL}/auth/v1"
+
+# Without SUPABASE_URL the rest of the API still runs; only logged-in routes answer 503
+if not SUPABASE_URL:
+    print("WARNING: SUPABASE_URL is not configured; login routes will return 503")
 
 # Supabase's public keys (your project signs tokens with ES256)
 _jwks_client = PyJWKClient(
@@ -45,6 +47,11 @@ def _unauthorized(detail: str) -> HTTPException:
 
 def verify_token(token: str) -> dict:
     """Check the token's signature, expiry, audience and issuer. Returns its claims."""
+    if _jwks_client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Login is not set up on this server (SUPABASE_URL is missing)",
+        )
     try:
         signing_key = _jwks_client.get_signing_key_from_jwt(token)
         return jwt.decode(
@@ -105,6 +112,9 @@ def get_current_user(
     session.add(user)
     session.flush()                               # assigns user.user_id
     session.add(Student(user_id=user.user_id))
+    session.flush()                               # the student row must exist before its interests
+    # Sign-up answers (sent with the Supabase sign-up) become the starting interests
+    save_onboarding_interests(session, user.user_id, meta.get("onboarding"))
     session.commit()
     session.refresh(user)
     return user

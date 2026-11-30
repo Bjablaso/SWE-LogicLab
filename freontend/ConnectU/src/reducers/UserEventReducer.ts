@@ -151,6 +151,7 @@ export function userEventReducer(
                 byId.set(e.eventId, {
                     ...e,
                     isRecommended: cached?.isRecommended ?? false,
+                    reason: e.reason ?? cached?.reason,          // only the feed sends the pick's reason
                 });
             });
 
@@ -179,7 +180,7 @@ export function userEventReducer(
 
             const events = exists
                 // replace, but keep the cached isRecommended (only the feed ranks)
-                ? state.events.map(e => (e.eventId === id ? {...incoming, isRecommended: e.isRecommended} : e))
+                ? state.events.map(e => (e.eventId === id ? {...incoming, isRecommended: e.isRecommended, reason: incoming.reason ?? e.reason} : e))
                 : [...state.events, incoming];
 
             return {

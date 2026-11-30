@@ -82,6 +82,11 @@ export const EventCard = ({event, highlighted = false, pressed = false}: EventCa
                     {event.title}
                 </Text>
 
+                {/* why the AI picked it (recommended row only) */}
+                {event.isRecommended && event.reason ? (
+                    <Text numberOfLines={2} className="text-sm italic text-muted">{event.reason}</Text>
+                ) : null}
+
                 <Text className="text-sm text-baseFont">
                     {event.capacity > 0
                         ? `${event.capacity - event.spotsLeft} of ${event.capacity} spots taken`

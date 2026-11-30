@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import {Feather} from "@expo/vector-icons";
 import {useTheme} from "@/hooks/use-theme";
+import {useEventFilters} from "@/hooks/useEventFilters";
 import {SafeAreaProvider, useSafeAreaInsets} from "react-native-safe-area-context";
 import {rem} from "@constants/rem";
 
@@ -130,7 +131,7 @@ function Sheet({progress, panelWidth, onClose}: SheetProps) {
     // Android + statusBarTranslucent: fall back to the status bar height if insets read 0
     const topInset = Math.max(insets.top, Platform.OS === "android" ? StatusBar.currentHeight ?? 0 : 0);
 
-    const [filters, setFilters] = useState<FilterValues>(DEFAULT_FILTERS);
+    const {filters, setFilters, options, applyFilters, clearFilters} = useEventFilters();
     const set = <K extends keyof FilterValues>(key: K, value: FilterValues[K]) =>
         setFilters(f => ({...f, [key]: value}));
 
@@ -188,20 +189,15 @@ function Sheet({progress, panelWidth, onClose}: SheetProps) {
                     contentContainerClassName="gap-3.5 px-6 py-3"
                     showsVerticalScrollIndicator={false}
                 >
-                    <SelectField label="Category" value={filters.category} options={OPTIONS.category}
+                    <SelectField label="Category" value={filters.category} options={options.category}
                                  onChange={v => set("category", v)}/>
-                    <SelectField label="Interest" value={filters.interest} options={OPTIONS.interest}
+                    <SelectField label="Interest" value={filters.interest} options={options.interest}
                                  onChange={v => set("interest", v)}/>
-                    <SelectField label="Department" value={filters.department} options={OPTIONS.department}
-                                 onChange={v => set("department", v)}/>
-                    <SelectField label="Organizer" value={filters.organizer} options={OPTIONS.organizer}
-                                 onChange={v => set("organizer", v)}/>
-                    <SelectField label="Venue" value={filters.venue} options={OPTIONS.venue}
-                                 onChange={v => set("venue", v)}/>
+                    {/* Department, Organizer, Venue: hidden until the backend has that data */}
 
                     <View className="my-1 h-px bg-border"/>
 
-                    <SelectField label="Sort by" value={filters.sortBy} options={OPTIONS.sortBy}
+                    <SelectField label="Sort by" value={filters.sortBy} options={options.sortBy}
                                  onChange={v => set("sortBy", v)}/>
 
                     <View className="flex-row items-center gap-3">
@@ -225,13 +221,16 @@ function Sheet({progress, panelWidth, onClose}: SheetProps) {
                 {/* Footer */}
                 <View className="flex-row gap-3 border-t border-border px-6 py-[18px]">
                     <Pressable
-                        onPress={() => setFilters(DEFAULT_FILTERS)}
+                        onPress={clearFilters}
                         className="flex-1 items-center justify-center rounded-full border border-control py-3.5"
                     >
                         <Text className="text-base font-bold text-baseFont">Clear filters</Text>
                     </Pressable>
                     <Pressable
-                        onPress={onClose}           // TODO: apply filters when connected
+                        onPress={() => {
+                            applyFilters();
+                            onClose();
+                        }}
                         className="flex-1 items-center justify-center rounded-full bg-accent py-3.5"
                     >
                         <Text className="text-base font-bold text-onAccent">Done</Text>

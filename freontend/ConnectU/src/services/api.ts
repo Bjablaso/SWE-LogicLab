@@ -1,22 +1,26 @@
+import Constants from "expo-constants";
 import {Event, EventSearchFilters} from "@/insterface/eventInterface";
 import {supabase} from "@/services/supabase";
 import {UserPicked} from "@/insterface/onboardingInterface";
 
-interface InterestSetUp {
+
+export interface InterestSetUp {
     interest_id: number,
     name: string,
+    category: string,        // e.g. "Technology"; the chips are grouped by it
 }
 
 // class InterestResponse(BaseModel):
 // interest_id: int
 // name: str
-interface ProfileCreationResponse {
+export interface ProfileCreationResponse {
     student_id: number,
     user_id: number, //need to be string
     email: string,
     display_name: string,
+    role: string,
     university: string,
-    // interests: InterestSetUp[],
+    interests: InterestSetUp[],
 }
 
 export interface LoginRequest {
@@ -39,16 +43,18 @@ export interface LoginRequest {
 // ---------------------------------------------------------------- response types
 
 // GET /api/auth/me: the logged-in user, as our backend knows them
-export interface OnboardingSaved {
-    student_id: number;
-    added_interest_ids: number[];
-}
 export interface MeResponse {
     user_id: number;
     student_id: number;
     email: string;
     display_name: string;
     role: string;
+}
+
+// POST /api/students/{id}/onboarding
+export interface OnboardingSaved {
+    student_id: number;
+    added_interest_ids: number[];
 }
 
 export interface EventResponseFront {
@@ -64,7 +70,10 @@ export interface EventResponseFront {
     is_saved: boolean;
     is_rsvpd: boolean;
     is_recommended: boolean | null;  // null when not ranked (search / get_events)
-    photo_url: string | null;
+    photo_url: string | null
+    reason?: string | null;          // why an AI pick was chosen; only on recommended events
+    published_at?: string | null;    // when the event was published, for the "Published date" sort
+    last_viewed_at?: string | null;  // when this student last opened it, for "Recently viewed"
 }
 
 export interface StudentFeedSyncResponse {
@@ -83,10 +92,29 @@ export interface EventSearchResponse {
     searched_at: string;          // freshness only, NOT a sync cursor
 }
 
+// EXPO_PUBLIC_API_URL=auto (or empty in development) means "the laptop running Expo, port 8000",
+// so the address keeps working when the laptop's Wi-Fi IP changes
+const DEV_BACKEND_PORT = 8000;
 
-// ---------------------------------------------------------------- request helper
+function devBackendUrl(): string | undefined {
+    const expoHost = Constants.expoConfig?.hostUri?.split(":")[0];
+    const webHost = typeof window !== "undefined" ? window.location?.hostname : undefined;
+    const host = expoHost || webHost;
+    return host ? `http://${host}:${DEV_BACKEND_PORT}` : undefined;
+}
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
+function resolveApiUrl(): string | undefined {
+    const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+    if (configured === "auto") {
+        return devBackendUrl();
+    }
+    if (configured) {
+        return configured.replace(/\/+$/, "");
+    }
+    return __DEV__ ? devBackendUrl() : undefined;   // release builds need a real URL
+}
+
+const API_URL = resolveApiUrl();
 
 if (!API_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured");
@@ -225,34 +253,70 @@ export async function getRSVPs(studentId: number): Promise<EventResponseFront[]>
     return request<EventResponseFront[]>(`/api/students/${studentId}/rsvps`);
 }
 
-// export async function searchStudentEvents(
-//     studentId: number,
-//     filters: EventSearchFilters,
-// ): Promise<EventSearchResponse> {
-//     const params = new URLSearchParams();
-//     if (filters.q) params.append("q", filters.q);
-//     if (filters.category) params.append("category", filters.category);
-//     if (filters.location) params.append("location", filters.location);
-//     if (filters.startAfter) params.append("start_after", filters.startAfter.toISOString());
-//     if (filters.startBefore) params.append("start_before", filters.startBefore.toISOString());
-//
-//     const query = params.toString();
-//     return request<EventSearchResponse>(
-//         `/api/students/${studentId}/events/search${query ? `?${query}` : ""}`,
-//     );
-// }
 export async function searchStudentEvents(
     studentId: number,
     filters: EventSearchFilters,
 ): Promise<EventSearchResponse> {
-    const events = await getEvents(filters.q, undefined, studentId);   // GET /api/events?search=...&student_id=...
-    return {events, searched_at: new Date().toISOString()};          // wrap to the shape the context expects
+    const params = new URLSearchParams();
+    if (filters.q) params.append("q", filters.q);
+    if (filters.category) params.append("category", filters.category);
+    if (filters.location) params.append("location", filters.location);
+    if (filters.interest) params.append("interest", filters.interest);
+    if (filters.startAfter) params.append("start_after", filters.startAfter.toISOString());
+    if (filters.startBefore) params.append("start_before", filters.startBefore.toISOString());
+
+    const query = params.toString();
+    return request<EventSearchResponse>(
+        `/api/students/${studentId}/events/search${query ? `?${query}` : ""}`,
+    );
 }
 
+// Names for the filter dropdowns, so the app never hardcodes them
+export async function getCategories(): Promise<string[]> {
+    return request<string[]>("/api/students/categories/all");
+}
+
+export async function getInterests(): Promise<string[]> {
+    const interests = await getAllInterests();
+    return interests.map(interest => interest.name);
+}
+
+// ---------------------------------------------------------------- profile (Account page)
+
+export async function getAllInterests(): Promise<InterestSetUp[]> {
+    return request<InterestSetUp[]>("/api/students/interests/all");
+}
+
+export async function getStudentProfile(studentId: number): Promise<ProfileCreationResponse> {
+    return request<ProfileCreationResponse>(`/api/students/${studentId}/profile`);
+}
+
+// Replaces the student's name and the whole list of interests
+export async function updateStudentProfile(
+    studentId: number,
+    displayName: string,
+    interestIds: number[],
+): Promise<ProfileCreationResponse> {
+    return request<ProfileCreationResponse>(`/api/students/${studentId}/profile`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({display_name: displayName, interest_ids: interestIds}),
+    });
+}
+
+
+// ---------------------------------------------------------------- onboarding
+
+// POST /api/students/{id}/onboarding: save the picks from onboarding
 export function sendOnboarding(studentId: number, picked: UserPicked) {
     return request<OnboardingSaved>(`/api/students/${studentId}/onboarding`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(picked),
     });
+}
+
+// GET /api/students/{id}/onboarding: load the student's interests, grouped by category
+export function getOnboarding(studentId: number) {
+    return request<UserPicked>(`/api/students/${studentId}/onboarding`);
 }

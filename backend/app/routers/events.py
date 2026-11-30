@@ -15,6 +15,7 @@ from app.services.student_feed import (
     _category_names,
     _require_student,
     _rsvp_ids,
+    _viewed_times,
     _saved_ids,
     _to_feed_event,
     _upcoming_clause,
@@ -113,12 +114,13 @@ def get_events(
         _require_student(session, student_id)
         saved = _saved_ids(session, student_id)
         rsvpd = _rsvp_ids(session, student_id)
+        viewed = _viewed_times(session, student_id)
     else:
-        saved, rsvpd = set(), set()          # no student → nothing saved or RSVP'd
+        saved, rsvpd, viewed = set(), set(), {}   # no student → nothing saved, RSVP'd or viewed
 
     # 3. Wrap each row into EventResponseFront (is_recommended = None)
     return [
-        _to_feed_event(e, categories, rsvp_counts, saved, rsvpd)
+        _to_feed_event(e, categories, rsvp_counts, saved, rsvpd, viewed=viewed)
         for e in events
     ]
 
@@ -171,8 +173,9 @@ def get_event(
         _require_student(session, student_id)
         saved = _saved_ids(session, student_id)
         rsvpd = _rsvp_ids(session, student_id)
+        viewed = _viewed_times(session, student_id)
     else:
-        saved, rsvpd = set(), set()
+        saved, rsvpd, viewed = set(), set(), {}
 
     # 3. Wrap: names in, spots_left calculated, internal fields dropped
-    return _to_feed_event(event, categories, rsvp_counts, saved, rsvpd)
+    return _to_feed_event(event, categories, rsvp_counts, saved, rsvpd, viewed=viewed)

@@ -1,6 +1,12 @@
 import type {Session} from "@supabase/supabase-js";
 import {OnboardingAction, UserPicked} from "@/insterface/onboardingInterface";
 
+// Sign-up questions (Onboarding), saved with the account so the backend can set starting interests
+export interface SignUpAnswers {
+    departments: string[];
+    interests: string[];
+}
+
 // Everything the sign-up form collects (both steps)
 export interface SignUpDetails {
     firstName: string;
