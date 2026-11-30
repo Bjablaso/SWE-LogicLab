@@ -9,6 +9,8 @@ import {
     signUpWithSupabase,
 } from "@/services/authService";
 import {initialOnboarding, onboardingReducer} from "@/reducers/onboardingReducer";
+import {getMe, sendOnboarding} from "@/services/api";
+import {clearOnboarding, loadOnboarding} from "@/services/InterestStore";
 
 interface LogInContextProps {
     children?: React.ReactNode;
@@ -36,6 +38,29 @@ export const LoginContextProvider = ({children}: LogInContextProps) => {
 
         return () => listener.subscription.unsubscribe();
     }, []);
+
+    // After login: send saved onboarding picks to the backend, then clear them
+    useEffect(() => {
+        if (!session) return;
+        let cancelled = false;
+
+        (async () => {
+            try {
+                const me = await getMe();                    // who's logged in
+                const saved = await loadOnboarding();        // picks from onboarding (or null)
+                if (cancelled || !saved || saved.interest.length === 0) return;
+
+                await sendOnboarding(me.student_id, {...saved, userID: me.student_id});
+                await clearOnboarding();                     // only after a successful send
+            } catch (e) {
+                console.warn("Could not send onboarding:", e);  // stays saved, retried next login
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [session?.user.id]);
 
     async function signUpHandler(details: SignUpDetails) {
         // Creates the account in Supabase and sends the confirmation email.
