@@ -155,15 +155,15 @@ export default function Attending() {
                     />
 
                     {/* Error from a failed action (e.g. cancel RSVP); tap to dismiss */}
-                    {/*{actionError && (*/}
-                    {/*    <TouchableOpacity*/}
-                    {/*        onPress={clearActionError}*/}
-                    {/*        className="mt-4 flex-row items-center justify-between rounded-2xl bg-warningBg px-4 py-3"*/}
-                    {/*    >*/}
-                    {/*        <Text className="flex-1 font-sans text-body text-warningText">{actionError}</Text>*/}
-                    {/*        <Feather name="x" size={16} color={colors.warningText}/>*/}
-                    {/*    </TouchableOpacity>*/}
-                    {/*)}*/}
+                    {actionError && (
+                        <TouchableOpacity
+                            onPress={clearActionError}
+                            className="mt-4 flex-row items-center justify-between rounded-2xl bg-warningBg px-4 py-3"
+                        >
+                            <Text className="flex-1 text-base text-warningText">{actionError}</Text>
+                            <Feather name="x" size={16} className="text-warningText"/>
+                        </TouchableOpacity>
+                    )}
                     {/* only the list scrolls: one row per event */}
                     <ScrollView className="mt-6 flex-1" contentContainerClassName="gap-4 pb-10">
                         {rsvpEvents.map(event => (
