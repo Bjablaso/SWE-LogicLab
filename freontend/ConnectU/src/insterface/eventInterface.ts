@@ -70,6 +70,7 @@ export interface EventContextType {
     unsaveEvent: (eventId: number) => void;
     attendEvent: (eventId: number) => void;
     unattendEvent: (eventId: number) => void;
+    viewEvent: (eventId: number) => Promise<void>;
     filterRSVPEventList: (filt: filterBy ) => Event[];
     filterSavedEventList: (filt: filterBy )=> Event[];
     refreshFeed: () => Promise<void>;
