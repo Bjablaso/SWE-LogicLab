@@ -97,3 +97,8 @@ def get_current_user(
     session.commit()
     session.refresh(user)
     return user
+
+def require_same_student(student_id: int, user: User = Depends(get_current_user)) -> int:
+    if user.user_id != student_id:
+        raise HTTPException(status_code=403, detail="Not your account")
+    return student_id
