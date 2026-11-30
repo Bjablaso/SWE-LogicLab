@@ -6,87 +6,33 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import {useTheme} from "@/hooks/use-theme";
 import {rem} from "@constants/rem";
 import {DiscoverSectionHeader} from "@/component/DiscoverSectionHeader";
-import {Toggle} from "@/component/Toggle";
 import Onboarding, {OnboardingResult} from "@/component/Onboarding";
 import {useLogInContext} from "@/context/useLogInContext";
 import {router} from "expo-router";
 
 
-// ---------------------------------------------------------------- roles
-
-type Role = "student" | "organizer" | "administrator";
-
-const ROLES: {key: Role; label: string; enabled: boolean}[] = [
-    {key: "student", label: "Student", enabled: true},
-    {key: "organizer", label: "Organizer", enabled: false},          // not built yet
-    {key: "administrator", label: "Administrator", enabled: false},  // not built yet
-];
-
 const TOWSON = "@students.towson.edu";
-
-// Basic shape check for the secondary email: something@something.something (any domain)
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 
 // ---------------------------------------------------------------- sign-up form data
 
 interface SignUpForm {
-    role: Role;
     firstName: string;
     lastName: string;
     email: string;
-    secondaryEmail: string;
-    isOrganizer: boolean;
-    organization: string;
     studentId: string;
     password: string;
 }
 
 const EMPTY_FORM: SignUpForm = {
-    role: "student",
     firstName: "",
     lastName: "",
     email: "",
-    secondaryEmail: "",
-    isOrganizer: false,
-    organization: "",
     studentId: "",
     password: "",
 };
 
 // update one field: update("firstName", "Brandon")
 type UpdateForm = <K extends keyof SignUpForm>(key: K, value: SignUpForm[K]) => void;
-
-
-// ---------------------------------------------------------------- role pill
-
-interface RolePillProps {
-    label: string;
-    selected: boolean;
-    enabled: boolean;
-    onPress: () => void;
-}
-
-function RolePill({label, selected, enabled, onPress}: RolePillProps) {
-    return (
-        <Pressable
-            onPress={onPress}
-            disabled={!enabled}
-            accessibilityRole="button"
-            accessibilityState={{selected, disabled: !enabled}}
-            className={`flex-1 items-center justify-center rounded-full border py-3 ${
-                selected ? "border-accent bg-accent hover:opacity-90" : "border-control"
-            } ${enabled ? "" : "opacity-40"}`}
-        >
-            <Text
-                className={`text-button font-sans-semibold ${selected ? "text-onAccent" : "text-baseFont"}`}
-                numberOfLines={1}
-            >
-                {label}
-            </Text>
-        </Pressable>
-    );
-}
 
 
 // ---------------------------------------------------------------- labeled input
@@ -223,15 +169,6 @@ function CreateAccountStepOne({form, update, onNext, onBack}: StepOneProps) {
             setError("Use your @students.towson.edu email");
             return;
         }
-        const secondary = form.secondaryEmail.trim().toLowerCase();
-        if (secondary && !EMAIL_PATTERN.test(secondary)) {
-            setError("Secondary email doesn't look valid");
-            return;
-        }
-        if (secondary && secondary === form.email.trim().toLowerCase()) {
-            setError("Secondary email must be different from your university email");
-            return;
-        }
         setError(null);
         onNext();
     };
@@ -244,24 +181,8 @@ function CreateAccountStepOne({form, update, onNext, onBack}: StepOneProps) {
             <StepIndicator step={1} total={2}/>
 
             <Text className="text-body font-sans text-baseFont opacity-70">
-                Use your university email. Your role decides what you can do.
+                Use your university email.
             </Text>
-
-            {/* Role */}
-            <View className="gap-3">
-                <Text className="text-body font-sans-bold text-baseFont">Role</Text>
-                <View className="flex-row gap-3">
-                    {ROLES.map(r => (
-                        <RolePill
-                            key={r.key}
-                            label={r.label}
-                            selected={form.role === r.key}
-                            enabled={r.enabled}
-                            onPress={() => update("role", r.key)}
-                        />
-                    ))}
-                </View>
-            </View>
 
             {/* Name */}
             <View className="w-full flex-row gap-3">
@@ -292,14 +213,6 @@ function CreateAccountStepOne({form, update, onNext, onBack}: StepOneProps) {
                 placeholder="name@students.towson.edu"
                 keyboardType="email-address"
             />
-            <Field
-                label="Secondary email (optional)"
-                value={form.secondaryEmail}
-                onChangeText={v => update("secondaryEmail", v)}
-                placeholder="firstname.lastname@gmail.com"
-                keyboardType="email-address"
-            />
-
             <ErrorText message={error}/>
 
             <Pressable
@@ -327,10 +240,6 @@ function CreateAccountStepTwo({form, update, onBack, onNext}: StepTwoProps) {
     const [error, setError] = useState<string | null>(null);
 
     const next = () => {
-        if (form.isOrganizer && !form.organization.trim()) {
-            setError("Enter your student organization");
-            return;
-        }
         if (form.password.length < 6) {
             setError("Password must be at least 6 characters");
             return;
@@ -349,30 +258,6 @@ function CreateAccountStepTwo({form, update, onBack, onNext}: StepTwoProps) {
             <Text className="text-body font-sans text-baseFont opacity-70">
                 Signing up as {form.firstName} {form.lastName} · {form.email}
             </Text>
-
-            {/* Organizer toggle */}
-            <View className="flex-row items-center gap-3">
-                <View className="flex-1">
-                    <Text className="text-body font-sans-bold text-baseFont">I also organize events</Text>
-                    <Text className="text-body font-sans text-baseFont opacity-70">
-                        For a student organization. Adds the Organizer role to your account.
-                    </Text>
-                </View>
-                <Toggle
-                    initialValue={form.isOrganizer}
-                    onValueChange={v => update("isOrganizer", v)}
-                />
-            </View>
-
-            {form.isOrganizer && (
-                <Field
-                    label="Student organization"
-                    value={form.organization}
-                    onChangeText={v => update("organization", v)}
-                    placeholder="e.g., CyberSecurity Club"
-                    autoCapitalize="words"
-                />
-            )}
 
             <Field
                 label="Student ID (optional)"
@@ -558,15 +443,6 @@ function LoginPanel({
                 >
                     <Text className="text-button font-sans-bold text-onAccent">
                         {loggingIn ? "Logging in..." : "Log in"}
-                    </Text>
-                </Pressable>
-
-                <Pressable
-                    accessibilityRole="button"
-                    className="items-center justify-center rounded-full border border-control py-4 hover:bg-control active:opacity-80"
-                >
-                    <Text className="text-button font-sans-semibold text-baseFont">
-                        Sign in with university SSO
                     </Text>
                 </Pressable>
             </View>

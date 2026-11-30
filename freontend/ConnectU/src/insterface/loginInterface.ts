@@ -4,8 +4,6 @@ import type {Session} from "@supabase/supabase-js";
 export interface SignUpAnswers {
     departments: string[];
     interests: string[];
-    format: string;
-    freeTimes: string[];
 }
 
 // Everything the sign-up form collects (both steps)
@@ -13,9 +11,6 @@ export interface SignUpDetails {
     firstName: string;
     lastName: string;
     email: string;             // university email (must be Towson)
-    secondaryEmail: string;    // optional, any domain ("" if empty)
-    isOrganizer: boolean;
-    organization: string;      // only used when isOrganizer is true
     studentId: string;         // optional ("" if empty)
     password: string;
 }

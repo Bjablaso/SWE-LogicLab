@@ -38,21 +38,14 @@ interface ProfileField {
     body: string
 }
 
-// Our database has the name, email, role and university. The secondary email, student ID and
-// department are kept with the Supabase account, so they show only when the sign-up has them.
-function profileFields(profile: ProfileCreationResponse, signUp: Record<string, any>): ProfileField[] {
-    const departments: unknown = signUp.onboarding?.departments;
-    const fields = [
+// Only what our database stores about the student
+function profileFields(profile: ProfileCreationResponse): ProfileField[] {
+    return [
         {title: "Name", body: profile.display_name},
         {title: "University Email", body: profile.email},
         {title: "Role", body: profile.role.charAt(0).toUpperCase() + profile.role.slice(1)},
         {title: "University", body: profile.university},
-        {title: "Department", body: Array.isArray(departments) ? departments.join(", ") : ""},
-        {title: "Secondary Email", body: signUp.secondary_email},
-        {title: "Student ID", body: signUp.student_id},
-        {title: "Organization", body: signUp.organization},
     ];
-    return fields.filter(field => Boolean(field.body));
 }
 const TextOutliner = ({titleSize, bodySize,
                           titleColor, bodyColor, className = "",
@@ -121,7 +114,6 @@ const ProfileCard = ({fields}: {fields: ProfileField[]}) =>{
 }
 export default function Account() {
     const {colors} = useTheme();
-    const {session} = useLogInContext();
     const {profile, interests, selectedIds, isSaving, error, toggleInterest, reload} = useStudentProfile();
 
     return (
@@ -144,7 +136,7 @@ export default function Account() {
                     {!profile && !error && <ActivityIndicator color={colors.baseFont}/>}
                     {profile && (
                         <>
-                            <ProfileCard fields={profileFields(profile, session?.user.user_metadata ?? {})}/>
+                            <ProfileCard fields={profileFields(profile)}/>
                             <InterestContainer
                                 interests={interests}
                                 selectedIds={selectedIds}

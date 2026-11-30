@@ -91,7 +91,6 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
      */
     const hasLimit = event.capacity > 0;         // most Towson events have no capacity
     const attending = event.capacity - event.spotsLeft;
-    const format = {in_person: "In person", online: "Online", hybrid: "Hybrid"}[event.format];
 
     const toggleSave = () => {
         if (saved) unsaveEvent(eventID);
@@ -189,7 +188,6 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
                     <Info label="Date & time" value={event.endTime === event.startTime            // no end time published
                         ? `${event.eventDate} · ${event.startTime}`
                         : `${event.eventDate} · ${event.startTime}–${event.endTime}`}/>
-                    <Info label="Format" value={format ?? event.format}/>
                     <Info label="Venue" value={event.location}/>
                     <Info label="Availability" value={hasLimit ? `${attending} of ${event.capacity} spots taken` : "Open to all, no spot limit"}/>
                 </View>

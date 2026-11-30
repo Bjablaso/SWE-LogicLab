@@ -1,6 +1,6 @@
 /**
- * First-login setup: department → 7 interest categories → attend format → free times → all set.
- * 11 steps, one card at a time, centered. Responsive: 2 tiles per row on phones, up to 4 on wide screens.
+ * First-login setup: department → 7 interest categories → all set.
+ * 9 steps, one card at a time, centered. Responsive: 2 tiles per row on phones, up to 4 on wide screens.
  */
 import {useEffect, useMemo, useRef, useState} from "react";
 import {
@@ -99,24 +99,9 @@ const CATEGORIES: Category[] = [
     },
 ];
 
-type Format = "In person" | "Online" | "Both";
-
-const FORMATS: {value: Format; label: string; icon: FeatherName}[] = [
-    {value: "In person", label: "In person", icon: "map-pin"},
-    {value: "Online", label: "Online", icon: "monitor"},
-    {value: "Both", label: "Either", icon: "repeat"},
-];
-
-const FREE_TIMES: Option[] = [
-    {label: "Weekday mornings", icon: "sunrise"},
-    {label: "Weekday afternoons", icon: "sun"},
-    {label: "Weekday evenings", icon: "moon"},
-    {label: "Weekends", icon: "calendar"},
-];
-
-// 1 department + 7 categories + format + time + done = 11
-type StepKind = "dept" | "cat" | "format" | "time" | "done";
-const STEPS: StepKind[] = ["dept", ...CATEGORIES.map(() => "cat" as const), "format", "time", "done"];
+// 1 department + 7 categories + done = 9
+type StepKind = "dept" | "cat" | "done";
+const STEPS: StepKind[] = ["dept", ...CATEGORIES.map(() => "cat" as const), "done"];
 
 const PHONE_MAX_WIDTH = 600;     // below this we use the phone layout
 const GRID_GAP = rem(0.75);
@@ -128,8 +113,6 @@ export interface OnboardingResult {
     departments: string[];
     interests: string[];               // every picked interest, across all categories
     interestsByCategory: Record<string, string[]>;
-    format: Format;
-    freeTimes: string[];
 }
 
 interface OnboardingProps {
@@ -312,11 +295,9 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
     const {colors} = useTheme();
     const isPhone = useIsPhone();
 
-    const [step, setStep] = useState(1);                       // 1..11
+    const [step, setStep] = useState(1);                       // 1..9
     const [departments, setDepartments] = useState<string[]>([]);
     const [picked, setPicked] = useState<Record<string, string[]>>({});
-    const [format, setFormat] = useState<Format>("Both");
-    const [freeTimes, setFreeTimes] = useState<string[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [finishing, setFinishing] = useState(false);
 
@@ -386,8 +367,6 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
                 departments,
                 interests: allInterests,
                 interestsByCategory: picked,
-                format,
-                freeTimes,
             });
         } catch (e) {
             setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
@@ -508,62 +487,12 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
                         </>
                     )}
 
-                    {/* ---------- 9. Format ---------- */}
-                    {kind === "format" && (
-                        <>
-                            <Heading title="How do you like to attend?" subtitle="Pick one."/>
-                            <TileGrid
-                                items={FORMATS}
-                                render={(f, w) => (
-                                    <Tile
-                                        key={f.value}
-                                        width={w}
-                                        label={f.label}
-                                        icon={f.icon}
-                                        selected={format === f.value}
-                                        onPress={() => setFormat(f.value)}
-                                    />
-                                )}
-                            />
-                            <ButtonRow>
-                                <SecondaryButton label="Back" onPress={goBack} grow={grow}/>
-                                <SecondaryButton label="Skip" onPress={skip} grow={grow}/>
-                                <PrimaryButton label="Continue" onPress={goNext} grow={grow}/>
-                            </ButtonRow>
-                        </>
-                    )}
-
-                    {/* ---------- 10. Free times ---------- */}
-                    {kind === "time" && (
-                        <>
-                            <Heading title="When are you usually free?" subtitle="Pick any that apply."/>
-                            <TileGrid
-                                items={FREE_TIMES}
-                                render={(t, w) => (
-                                    <Tile
-                                        key={t.label}
-                                        width={w}
-                                        label={t.label}
-                                        icon={t.icon}
-                                        selected={freeTimes.includes(t.label)}
-                                        onPress={() => setFreeTimes(list => toggle(list, t.label))}
-                                    />
-                                )}
-                            />
-                            <ButtonRow>
-                                <SecondaryButton label="Back" onPress={goBack} grow={grow}/>
-                                <SecondaryButton label="Skip" onPress={skip} grow={grow}/>
-                                <PrimaryButton label="Continue" onPress={goNext} grow={grow}/>
-                            </ButtonRow>
-                        </>
-                    )}
-
-                    {/* ---------- 11. All set ---------- */}
+                    {/* ---------- 9. All set ---------- */}
                     {kind === "done" && (
                         <>
                             <Heading
                                 title={`You're all set${firstName ? `, ${firstName}` : ""}`}
-                                subtitle="We'll pick events for you based on your interests and department."
+                                subtitle="We'll pick events for you based on your interests."
                             />
 
                             <View style={{gap: rem(0.75)}}>
@@ -577,26 +506,6 @@ export default function Onboarding({firstName, onFinish, onExit}: OnboardingProp
                                         </View>
                                     ))}
                                 </View>
-
-                                {departments.length > 0 && (
-                                    <>
-                                        <Text className="mt-2 text-body font-sans-bold uppercase tracking-widest text-baseFont opacity-70">
-                                            Departments
-                                        </Text>
-                                        <View style={{flexDirection: "row", flexWrap: "wrap", gap: rem(0.5)}}>
-                                            {departments.map(d => (
-                                                <View key={d} className="rounded-full border border-control px-3 py-1">
-                                                    <Text className="text-body font-sans-semibold text-baseFont">{d}</Text>
-                                                </View>
-                                            ))}
-                                        </View>
-                                    </>
-                                )}
-
-                                <Text className="mt-2 text-body font-sans text-baseFont opacity-70">
-                                    Attending: {FORMATS.find(f => f.value === format)?.label}
-                                    {freeTimes.length > 0 ? `  ·  Free: ${freeTimes.join(", ")}` : ""}
-                                </Text>
                             </View>
 
                             {error && (
