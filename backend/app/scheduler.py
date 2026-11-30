@@ -6,7 +6,9 @@ from tzlocal import get_localzone
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.models import Event
-from app.services.schedulerService import event_exists, insert_event, get_event_category_id
+from app.services.schedulerService import (
+    event_exists, insert_event, get_event_category_id, is_staff_only, tag_upcoming_events,
+)
 from app.api_event import EVENTS_URL, EVERY_SEVEN_DAYS, EVERY_THIRTY_DAYS
 
 
@@ -55,6 +57,10 @@ def background_task_daily(days: int = EVERY_SEVEN_DAYS):
                 logger.info("Event exist in database, skipping event.....")
                 continue
 
+            if is_staff_only(event["filters"].get("event_types", [])):
+                logger.info("Staff-only event, skipping: %s", event.get("title"))
+                continue
+
             try:
                 title = event["title"]
                 event_type = event["experience"]
@@ -73,6 +79,8 @@ def background_task_daily(days: int = EVERY_SEVEN_DAYS):
                     continue
 
                 photoUrl = event["photo_url"] or " "
+                created_at = event.get("created_at")    # when Towson published it
+                type_names = [t["name"] for t in event["filters"].get("event_types", [])]
 
                 newEvent = Event(
                     event_id=id,
@@ -87,10 +95,11 @@ def background_task_daily(days: int = EVERY_SEVEN_DAYS):
                     status="active",
                     photo_url=photoUrl,
                     source="Towson University",
+                    published_at=datetime.datetime.fromisoformat(created_at) if created_at else None,
                 )
 
                 logger.info("Loading new event into the database...")
-                insert_event(newEvent)
+                insert_event(newEvent, type_names)
                 print(location)
             except Exception:
                 logger.exception("Failed to load event %s, skipping", event.get("title"))
@@ -98,6 +107,9 @@ def background_task_daily(days: int = EVERY_SEVEN_DAYS):
 
         page_num = page["next_page"]
         time.sleep(1)
+
+    # New interests reach events imported earlier
+    logger.info("Added %s interest tags to upcoming events", tag_upcoming_events())
 
 
 def background_task_every_thirty_day():

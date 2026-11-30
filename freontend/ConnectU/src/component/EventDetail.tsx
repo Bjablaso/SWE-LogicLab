@@ -1,4 +1,4 @@
-import {useRef, useState} from "react";
+import {useEffect, useRef} from "react";
 import {
     View,
     Text,
@@ -27,15 +27,19 @@ const IS_WEB = Platform.OS === "web";
 export default function EventDetail({eventID, goBack, eventStore}: EventDetailProps) {
     const state = eventStore;
 
-    const {attendEvent, unattendEvent, saveEvent, unsaveEvent} = useEventContext();
+    const {attendEvent, unattendEvent, saveEvent, unsaveEvent, viewEvent} = useEventContext();
 
     const event = state.events.find(e => e.eventId === eventID);
 
     /*
      * Hooks must run before any early return
      */
-    const [saved, setSaved] = useState(event?.isSaved ?? false);
-    const [rsvpd, setRsvpd] = useState(event?.isRsvpd ?? false);
+    const saved = event?.isSaved ?? false;       // from the store, so a failed save or RSVP shows as undone
+    const rsvpd = event?.isRsvpd ?? false;
+
+    useEffect(() => {
+        viewEvent(eventID);
+    }, [eventID]);
 
     /*
      * Bottom bar: hides when scrolling down, shows when scrolling up or at the top
@@ -85,19 +89,17 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
     /*
      * Event information
      */
+    const hasLimit = event.capacity > 0;         // most Towson events have no capacity
     const attending = event.capacity - event.spotsLeft;
-    const format = {in_person: "In person", online: "Online", hybrid: "Hybrid"}[event.format];
 
     const toggleSave = () => {
         if (saved) unsaveEvent(eventID);
         else saveEvent(eventID);
-        setSaved(!saved);
     };
 
     const toggleRsvp = () => {
         if (rsvpd) unattendEvent(eventID);
         else attendEvent(eventID);
-        setRsvpd(!rsvpd);
         goBack();
     };
 
@@ -134,15 +136,17 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
                 onScroll={onScroll}
                 scrollEventThrottle={16}
                 contentContainerStyle={{paddingBottom: BAR_HEIGHT + 24}}
-                contentContainerClassName="px-5 pt-4"
+                contentContainerClassName="px-5 pt-5 pb-20"
             >
                 {/* HEADER: category + heart */}
                 <View className="flex-row items-center justify-between">
                     <Text className="text-xs font-bold uppercase tracking-widest text-muted">
                         {event.category}
                     </Text>
-                    <TouchableOpacity
+                    {/* An RSVP'd event can't also be saved */}
+                    {!rsvpd && <TouchableOpacity
                         onPress={toggleSave}
+                        accessibilityLabel={saved ? "Unsave event" : "Save event"}
                         className="h-11 w-11 items-center justify-center rounded-full border border-control"
                     >
                         <FontAwesome
@@ -150,7 +154,7 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
                             size={20}
                             color={saved ? "#FF4D6D" : "#9E9A90"}
                         />
-                    </TouchableOpacity>
+                    </TouchableOpacity>}
                 </View>
 
                 <Text className="mt-1 text-3xl font-extrabold text-baseFont">{event.title}</Text>
@@ -167,13 +171,13 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
 
                 {/* STATS */}
                 <View className="mt-4 flex-row gap-3">
-                    <View className="flex-1 flex-row items-baseline gap-2 rounded-2xl border border-border bg-surface px-4 py-3">
+                    {hasLimit && <View className="flex-1 flex-row items-baseline gap-2 rounded-2xl border border-border bg-surface px-4 py-3">
                         <Text className="text-3xl font-extrabold text-accent">{attending}</Text>
                         <Text className="text-sm text-muted">attending</Text>
-                    </View>
+                    </View>}
                     <View className="flex-1 flex-row items-baseline gap-2 rounded-2xl border border-border bg-surface px-4 py-3">
-                        <Text className="text-3xl font-extrabold text-accent">{event.spotsLeft}</Text>
-                        <Text className="text-sm text-muted">spots left</Text>
+                        <Text className="text-3xl font-extrabold text-accent">{hasLimit ? event.spotsLeft : "Open"}</Text>
+                        <Text className="text-sm text-muted">{hasLimit ? "spots left" : "no spot limit"}</Text>
                     </View>
                 </View>
 
@@ -181,10 +185,11 @@ export default function EventDetail({eventID, goBack, eventStore}: EventDetailPr
 
                 {/* DETAILS GRID */}
                 <View className="flex-row flex-wrap">
-                    <Info label="Date & time" value={`${event.eventDate} · ${event.startTime}–${event.endTime}`}/>
-                    <Info label="Format" value={format ?? event.format}/>
+                    <Info label="Date & time" value={event.endTime === event.startTime            // no end time published
+                        ? `${event.eventDate} · ${event.startTime}`
+                        : `${event.eventDate} · ${event.startTime}–${event.endTime}`}/>
                     <Info label="Venue" value={event.location}/>
-                    <Info label="Availability" value={`${event.capacity - event.spotsLeft} of ${event.capacity} spots taken`}/>
+                    <Info label="Availability" value={hasLimit ? `${attending} of ${event.capacity} spots taken` : "Open to all, no spot limit"}/>
                 </View>
 
                 <View className="h-px bg-border"/>

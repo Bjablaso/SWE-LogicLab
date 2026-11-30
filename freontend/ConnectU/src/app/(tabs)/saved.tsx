@@ -129,7 +129,7 @@ export default function Saved() {
 
     const [isViewable, setViewable] = useState(false);
     const [eventID, setEventID] = useState<number>(0);
-    const [filterDirection, setFilterDirection] = useState<filterBy>("None");
+    const [filterDirection, setFilterDirection] = useState<filterBy>("Ascending");
 
     const savedEvent = filterSavedEventList(filterDirection);
 
@@ -160,13 +160,9 @@ export default function Saved() {
                     {/* sort */}
                     <Text className="mt-5 text-xs font-bold text-muted">Sort by</Text>
                     <View className="mt-2 flex-row gap-3">
-                        <TouchableOpacity
-                            onPress={() => {}}
-                            className="flex-1 flex-row items-center justify-between rounded-xl border border-control px-4 py-3"
-                        >
+                        <View className="flex-1 rounded-xl border border-control px-4 py-3">
                             <Text className="text-baseFont">Event date</Text>
-                            <Feather name="chevron-down" size={18} color="#9E9A90"/>
-                        </TouchableOpacity>
+                        </View>
 
                         <TouchableOpacity
                             onPress={() => setFilterDirection(prev => nextDirection(prev))}

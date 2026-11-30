@@ -30,7 +30,10 @@ export function toEvent(raw: EventResponseFront): Event {
         isSaved: raw.is_saved,
         isRsvpd: raw.is_rsvpd,
         isRecommended: raw.is_recommended ?? false,
-        photo_url: raw.photo_url ?? ""
+        photo_url: raw.photo_url ?? "",
+        reason: raw.reason ?? undefined,
+        publishedAt: raw.published_at ?? undefined,
+        lastViewedAt: raw.last_viewed_at ?? undefined,
     };
 }
 

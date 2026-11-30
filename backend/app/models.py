@@ -8,6 +8,7 @@ class User(SQLModel, table=True):
     __tablename__ = "users"
 
     user_id: Optional[int] = Field(default=None, primary_key=True)
+    auth_id: Optional[str] = Field(default=None, unique=True, index=True)   # ← add this: Supabase user ID
     email: Optional[str] = Field(
         default=None,
         max_length=255,
@@ -66,6 +67,7 @@ class Event(SQLModel, table=True):
     status: str = "active"
     photo_url: Optional[str] = None
     source: str=" "
+    published_at: Optional[datetime] = None    # when Towson published it (its created_at)
     # PENDING TEAM APPROVAL: needs `updated_at` column + trigger in Supabase.
     # Enables cursor-based delta sync in student_feed.py.
     # updated_at: datetime = Field(
@@ -106,6 +108,7 @@ class Recommendation(SQLModel, table=True):
     event_id: int = Field(foreign_key="events.event_id", primary_key=True)
     relevance_score: float
     generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    reason: Optional[str] = None
 
 
 class SavedEvent(SQLModel, table=True):

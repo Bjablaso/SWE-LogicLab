@@ -2,7 +2,7 @@ import {EventContext} from "@/context/EventContext";
 import {useCallback, useEffect, useReducer, useRef, useState} from "react";
 import {AppState} from "react-native";
 import {userEvent, userEventReducer} from "@/reducers/UserEventReducer";
-import {filterBy, Event, EventAction, EventSearchFilters} from "@/insterface/eventInterface";
+import {filterBy, Event, EventAction, EventSearchFilters, FeedSyncPayload} from "@/insterface/eventInterface";
 import {
     getStudentFeed,
     searchStudentEvents,
@@ -12,14 +12,20 @@ import {
     cancelRSVP as apiCancelRSVP,
     getSavedEvents as apiGetSavedEvents,
     getRSVPs as apiGetRSVPs,
+    getMe,
+    recordEventView,
     type EventResponseFront,
 } from "@/services/api";
 import {toEvent, toFeedPayload} from "@/services/feedAdapter";
+import {useLogInContext} from "@/context/useLogInContext";
 
 // ---------------------------------------------------------------- sync rules
-const STUDENT_ID = 1;                        // placeholder until login
 const MIN_SYNC_GAP_MS = 60 * 1000;           // automatic pulls: at most 1 per minute
 const SYNC_INTERVAL_MS = 10 * 60 * 1000;     // every 10 minutes while the app is open
+
+const EMPTY_FEED: FeedSyncPayload = {
+    events: [], removedIds: [], orderIds: [], recommendedIds: [], savedIds: [], rsvpIds: [], fullSync: true,
+};
 
 interface EventContextProps {
     children?: React.ReactNode;
@@ -33,16 +39,61 @@ export const EventContextProvider = ({children}: EventContextProps) => {
     const syncTokenRef = useRef<string | undefined>(undefined);   // the cursor
     const lastSyncRef = useRef(0);                                 // time of last good sync
     const inFlightRef = useRef(false);                             // one request at a time
+    const syncAgainRef = useRef(false);                            // a forced sync came while one was running
+    const changesRef = useRef(0);                                  // counts saves, RSVPs and account switches
+
+    // ------------------------------------------------------------ who is logged in
+    // After login, GET /api/auth/me says which student this account is (the backend
+    // creates the users/students rows on the first call)
+    const {session} = useLogInContext();
+    const [studentId, setStudentId] = useState<number | null>(null);
+    const studentIdRef = useRef<number | null>(null);    // read by the functions below
+
+    useEffect(() => {
+        studentIdRef.current = null;
+        setStudentId(null);
+        syncTokenRef.current = undefined;                // new account: start with a full sync
+        changesRef.current++;                            // drops a sync still running for the old account
+        dispatch({type: "SYNC_FEED", payload: EMPTY_FEED});   // never show the old account's events
+        clearSearch();
+        if (!session) return;
+
+        let active = true;
+        getMe()
+            .then(me => {
+                if (!active) return;
+                studentIdRef.current = me.student_id;
+                setStudentId(me.student_id);
+            })
+            .catch(err => console.log("Loading the logged-in student failed:", err));
+        return () => {
+            active = false;
+        };
+    }, [session?.user.id]);
+
+    function currentStudentId(): number {
+        if (studentIdRef.current === null) throw new Error("Please log in first.");
+        return studentIdRef.current;
+    }
 
     const syncFeed = useCallback(async (force = false) => {
-        if (inFlightRef.current) return;                                           // already pulling
+        const loggedInId = studentIdRef.current;
+        if (loggedInId === null) return;                                           // not logged in yet
+        if (inFlightRef.current) {                                                 // already pulling
+            if (force) syncAgainRef.current = true;                                // pull once more after it
+            return;
+        }
         if (!force && Date.now() - lastSyncRef.current < MIN_SYNC_GAP_MS) return;  // throttled
 
         inFlightRef.current = true;
+        const changesBefore = changesRef.current;
         try {
-            const feed = await getStudentFeed(STUDENT_ID, syncTokenRef.current);
+            const feed = await getStudentFeed(loggedInId, syncTokenRef.current);
           //  const feed = await getStudentFeed(STUDENT_ID, syncTokenRef.current);
-            console.log("raw photo_url:", feed.events[0]?.photo_url);   // add this
+            if (changesRef.current !== changesBefore) {
+                syncAgainRef.current = true;             // out of date already: don't undo what's on screen
+                return;
+            }
             dispatch({type: "SYNC_FEED", payload: toFeedPayload(feed)});
             syncTokenRef.current = feed.sync_token;     // only after a successful merge
             lastSyncRef.current = Date.now();
@@ -50,6 +101,10 @@ export const EventContextProvider = ({children}: EventContextProps) => {
             console.log("Feed sync failed:", err);       // keep the old cache and token
         } finally {
             inFlightRef.current = false;
+            if (syncAgainRef.current) {
+                syncAgainRef.current = false;
+                syncFeed(true);
+            }
         }
     }, []);
 
@@ -68,7 +123,7 @@ export const EventContextProvider = ({children}: EventContextProps) => {
             sub.remove();
             clearInterval(timer);
         };
-    }, [syncFeed]);
+    }, [syncFeed, studentId]);
 
     function refreshFeed() {
         return syncFeed(true);                                          // pull-to-refresh
@@ -87,7 +142,7 @@ export const EventContextProvider = ({children}: EventContextProps) => {
         setSearchError(null);
 
         try {
-            const result = await searchStudentEvents(STUDENT_ID, filters);
+            const result = await searchStudentEvents(currentStudentId(), filters);
             if (requestId !== searchRequestRef.current) return;     // a newer search started
             dispatch({type: "SEARCH_RESULTS", payload: {events: result.events.map(toEvent)}});
         } catch (err) {
@@ -133,7 +188,7 @@ export const EventContextProvider = ({children}: EventContextProps) => {
         return upcoming.sort((a, b) => {
             const aKey = `${a.eventDate} ${a.startTime}`;
             const bKey = `${b.eventDate} ${b.startTime}`;
-            return filt === "Descending"
+            return filt === "Ascending"
                 ? aKey.localeCompare(bKey)      // today → future
                 : bKey.localeCompare(aKey);     // future → today
         });
@@ -165,11 +220,14 @@ export const EventContextProvider = ({children}: EventContextProps) => {
     ) {
         const previous = eventState.events.find(e => e.eventId === eventId);
         setActionError(null);
+        changesRef.current++;
         dispatch(optimistic);
 
         try {
             const updated = await call();
+            changesRef.current++;
             dispatch({type: "UPSERT_EVENT", payload: {event: toEvent(updated)}});
+            syncFeed(true);                  // scores changed: pull the new Recommended row
         } catch (err) {
             if (previous) dispatch({type: "UPSERT_EVENT", payload: {event: previous}});   // undo
             setActionError(err instanceof Error ? err.message : failMessage);
@@ -180,7 +238,7 @@ export const EventContextProvider = ({children}: EventContextProps) => {
         return runAction(
             eventId,
             {type: "SAVED", payload: {eventId}},
-            () => apiSaveEvent(STUDENT_ID, eventId),
+            () => apiSaveEvent(currentStudentId(), eventId),
             "Couldn't save this event.",
         );
     }
@@ -189,7 +247,7 @@ export const EventContextProvider = ({children}: EventContextProps) => {
         return runAction(
             eventId,
             {type: "UNSAVED", payload: {eventId}},
-            () => apiUnsaveEvent(STUDENT_ID, eventId),
+            () => apiUnsaveEvent(currentStudentId(), eventId),
             "Couldn't remove this event.",
         );
     }
@@ -198,7 +256,7 @@ export const EventContextProvider = ({children}: EventContextProps) => {
         return runAction(
             eventId,
             {type: "ATTEND", payload: {eventId}},          // also clears the save locally
-            () => apiCreateRSVP(STUDENT_ID, eventId),      // backend also removes the save
+            () => apiCreateRSVP(currentStudentId(), eventId),      // backend also removes the save
             "Couldn't RSVP to this event.",
         );
     }
@@ -207,9 +265,23 @@ export const EventContextProvider = ({children}: EventContextProps) => {
         return runAction(
             eventId,
             {type: "UNATTEND", payload: {eventId}},
-            () => apiCancelRSVP(STUDENT_ID, eventId),
+            () => apiCancelRSVP(currentStudentId(), eventId),
             "Couldn't cancel your RSVP.",
         );
+    }
+
+    // The student opened an event: counts toward their scores and "Recently viewed"
+    async function viewEvent(eventId: number) {
+        const student = studentIdRef.current;
+        const changesBefore = changesRef.current;
+        if (student === null) return;
+        try {
+            const viewed = await recordEventView(student, eventId);
+            if (changesRef.current !== changesBefore) return;   // saved or RSVP'd meanwhile: keep that
+            dispatch({type: "UPSERT_EVENT", payload: {event: toEvent(viewed)}});
+        } catch (err) {
+            console.log("Recording the view failed:", err);      // the page still works without it
+        }
     }
 
     function clearActionError() {
@@ -224,8 +296,8 @@ export const EventContextProvider = ({children}: EventContextProps) => {
     async function refreshMyEvents() {
         try {
             const [saved, rsvps] = await Promise.all([
-                apiGetSavedEvents(STUDENT_ID),
-                apiGetRSVPs(STUDENT_ID),
+                apiGetSavedEvents(currentStudentId()),
+                apiGetRSVPs(currentStudentId()),
             ]);
             [...saved, ...rsvps].forEach(raw =>
                 dispatch({type: "UPSERT_EVENT", payload: {event: toEvent(raw)}}),
@@ -244,6 +316,7 @@ export const EventContextProvider = ({children}: EventContextProps) => {
                 unsaveEvent,
                 attendEvent,
                 unattendEvent,
+                viewEvent,
                 actionError,
                 clearActionError,
                 refreshMyEvents,

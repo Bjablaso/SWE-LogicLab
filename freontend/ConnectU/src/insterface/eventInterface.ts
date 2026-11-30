@@ -16,6 +16,9 @@ export interface Event {
     isRsvpd: boolean,
     isRecommended: boolean,
     photo_url?: string
+    reason?: string            // why an AI pick was chosen
+    publishedAt?: string       // ISO time, for the "Published date" sort
+    lastViewedAt?: string      // ISO time this student last opened it, for "Recently viewed"
 }
 
 export interface EventStore {
@@ -35,6 +38,7 @@ export interface EventSearchFilters {
     q?: string;              // title or description
     category?: string;       // category name, e.g. "Career"
     location?: string;
+    interest?: string;       // interest name, e.g. "Music"
     startAfter?: Date;       // local dates; converted to UTC when sent
     startBefore?: Date;
 }
@@ -66,6 +70,7 @@ export interface EventContextType {
     unsaveEvent: (eventId: number) => void;
     attendEvent: (eventId: number) => void;
     unattendEvent: (eventId: number) => void;
+    viewEvent: (eventId: number) => Promise<void>;
     filterRSVPEventList: (filt: filterBy ) => Event[];
     filterSavedEventList: (filt: filterBy )=> Event[];
     refreshFeed: () => Promise<void>;
