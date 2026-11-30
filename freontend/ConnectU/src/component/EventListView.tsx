@@ -214,7 +214,7 @@ const UserFeed = ({recommendedEvents, upcomingEvents, onSelectEvent}: UserFeedPr
         <View className="w-full h-[87%]">
             <ScrollView
                 className="flex-1"
-                contentContainerClassName="gap-3 pb-10"
+                contentContainerClassName="gap-6 pb-10"
                 showsHorizontalScrollIndicator={false}
                 showsVerticalScrollIndicator={false}
                 //uncomment only when backend connected

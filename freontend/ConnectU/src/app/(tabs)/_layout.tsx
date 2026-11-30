@@ -148,7 +148,7 @@ export default function TabsLayout() {
     };
 
     const RAIL_WIDTH = 86;
-    const CONTENT_MAX_WIDTH = 1300;   // px; lower it for a narrower column
+    const CONTENT_MAX_WIDTH = 1320;   // px; lower it for a narrower column
 
     return (
         <View style={{flex: 1, flexDirection: "row", backgroundColor: colors.background}}>
@@ -190,8 +190,11 @@ export default function TabsLayout() {
             )}
 
             {/* Content area: starts to the right of the rail / sidebar, capped + centered */}
-            <View style={{flex: 1, alignItems: "center"}}>
-                <View style={{flex: 1, width: "100%", maxWidth: CONTENT_MAX_WIDTH}}>
+            <View
+
+                style={{flex: 1, alignItems: "center"}}>
+                <View
+                    style={{flex: 1, width: "100%", maxWidth: CONTENT_MAX_WIDTH}}>
                     {tabs}
                 </View>
             </View>
