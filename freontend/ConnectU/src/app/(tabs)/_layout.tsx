@@ -1,5 +1,3 @@
-
-
 import {useEffect, useRef, useState} from "react";
 import {Animated, Easing, Platform, Pressable, View} from "react-native";
 import {Redirect, Tabs} from "expo-router";
@@ -112,7 +110,6 @@ export default function TabsLayout() {
     if (!isAuthenticated) return <Redirect href="/login"/>;
 
 
-
     const tabs = (
         <Tabs
             screenOptions={{
@@ -120,7 +117,7 @@ export default function TabsLayout() {
                 sceneStyle: {backgroundColor: colors.background},
             }}
             // Web: no bottom bar (the side nav replaces it). Mobile: unchanged.
-            tabBar={isWeb ? () => null : () => <Navbar/>}     // Navbar reads the route itself
+            tabBar={isWeb ? () => null : (props) => <Navbar {...props}/>}
         >
             <Tabs.Screen name="discover"/>
             <Tabs.Screen name="saved"/>
@@ -150,7 +147,8 @@ export default function TabsLayout() {
         onLogout: logout,                                              // → back to /login
     };
 
-    const RAIL_WIDTH = 76;
+    const RAIL_WIDTH = 86;
+    const CONTENT_MAX_WIDTH = 1320;   // px; lower it for a narrower column
 
     return (
         <View style={{flex: 1, flexDirection: "row", backgroundColor: colors.background}}>
@@ -191,9 +189,14 @@ export default function TabsLayout() {
                 </View>
             )}
 
-            {/* Content area: starts to the right of the rail / sidebar */}
-            <View style={{flex: 1}}>
-                {tabs}
+            {/* Content area: starts to the right of the rail / sidebar, capped + centered */}
+            <View
+
+                style={{flex: 1, alignItems: "center"}}>
+                <View
+                    style={{flex: 1, width: "100%", maxWidth: CONTENT_MAX_WIDTH}}>
+                    {tabs}
+                </View>
             </View>
 
             {/* Overlay: drawer + dimmed backdrop over everything */}

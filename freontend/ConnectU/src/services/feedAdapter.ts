@@ -25,6 +25,7 @@ export function toEvent(raw: EventResponseFront): Event {
         endTime: end.time,
         format: "in_person",                // not in the API yet
         location: raw.location ?? "TBA",
+       // imageUrl: "",                        // not in the API yet
         capacity: raw.capacity ?? 0,
         spotsLeft: raw.spots_left ?? 0,
         isSaved: raw.is_saved,

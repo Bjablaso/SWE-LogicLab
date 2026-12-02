@@ -10,6 +10,7 @@ export interface Event {
     endTime: string,
     format: string,
     location: string,
+  //  imageUrl: string,
     capacity: number,
     spotsLeft: number,
     isSaved: boolean,

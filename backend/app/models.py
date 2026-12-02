@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional
-
+import uuid   # at the top
 from sqlmodel import Field, SQLModel
 
 
@@ -8,7 +8,7 @@ class User(SQLModel, table=True):
     __tablename__ = "users"
 
     user_id: Optional[int] = Field(default=None, primary_key=True)
-    auth_id: Optional[str] = Field(default=None, unique=True, index=True)   # ← add this: Supabase user ID
+    auth_id: Optional[uuid.UUID] = Field(default=None, unique=True, index=True)  # Supabase user ID (uuid column)
     email: Optional[str] = Field(
         default=None,
         max_length=255,
